@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thoughtsnaplabs.example/schemas/v1/app-manifest-v2.schema.json",
+  "title": "ThoughtSnap Labs App Manifest v2 planning extension",
+  "description": "Backwards-compatible planning successor to manifests/app-manifest.schema.yaml. V2 adds explicit deferred states and planning evidence fields; all v1 gates and release controls remain mandatory.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["manifest_version", "app", "product", "platforms", "architecture", "monetisation", "data", "infrastructure", "delivery", "quality", "approvals"],
+  "properties": {
+    "manifest_version": {"const": 2},
+    "app": {"type": "object", "additionalProperties": false, "required": ["id", "name", "owner", "status", "repository", "bundle_identifier"], "properties": {
+      "id": {"type": "string", "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"}, "name": {"type": "string", "minLength": 1}, "owner": {"type": "string", "minLength": 1},
+      "status": {"enum": ["idea", "discovery", "build", "testflight", "review", "live", "archived"]}, "repository": {"type": ["string", "null"]}, "bundle_identifier": {"type": ["string", "null"]}
+    }},
+    "product": {"type": "object", "additionalProperties": false, "required": ["problem", "audience", "value_proposition", "summary", "core_journey", "v1_features", "release_goal", "success_metrics", "non_goals"], "properties": {
+      "problem": {"type": "string", "minLength": 1}, "audience": {"type": "array", "minItems": 1, "items": {"type": "string"}}, "value_proposition": {"type": "string", "minLength": 1},
+      "summary": {"type": "string", "minLength": 1}, "core_journey": {"type": "array", "minItems": 1, "items": {"type": "string"}}, "v1_features": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+      "release_goal": {"type": "string", "minLength": 1}, "success_metrics": {"type": "array", "items": {"type": "string"}}, "non_goals": {"type": "array", "items": {"type": "string"}}
+    }},
+    "platforms": {"type": "object", "additionalProperties": false, "required": ["mobile", "ios", "android", "minimum_ios", "minimum_android_api"], "properties": {
+      "mobile": {"enum": ["react-native-expo-typescript", "deferred"]}, "ios": {"type": "boolean"}, "android": {"type": "boolean"}, "minimum_ios": {"type": ["string", "null"]}, "minimum_android_api": {"type": ["integer", "null"]}
+    }},
+    "architecture": {"type": "object", "additionalProperties": false, "required": ["local_first", "sync", "backend", "authentication", "ai", "reusable_systems", "decisions"], "properties": {
+      "local_first": {"enum": ["required", "not_required", "deferred", "approval_required"]}, "sync": {"enum": ["none", "cloudkit", "backend", "deferred"]}, "backend": {"enum": ["none", "fastapi", "deferred"]},
+      "authentication": {"enum": ["required", "not_required", "deferred", "approval_required"]}, "ai": {"enum": ["required", "not_required", "deferred", "approval_required"]},
+      "reusable_systems": {"type": "array", "items": {"enum": ["onboarding", "paywall", "analytics", "liveops", "release"]}}, "decisions": {"type": "array", "minItems": 15, "items": {"type": "string"}}
+    }},
+    "monetisation": {"type": "object", "additionalProperties": false, "required": ["model", "hard_paywall", "iap_required", "entitlement_source", "products"], "properties": {
+      "model": {"enum": ["subscription", "one-time-purchase", "free", "unknown"]}, "hard_paywall": {"type": "boolean"}, "iap_required": {"type": "boolean"}, "entitlement_source": {"enum": ["none", "app-store-local", "verified-service"]}, "products": {"type": "array", "items": {"type": "string"}}
+    }},
+    "data": {"type": "object", "additionalProperties": false, "required": ["classification", "expectations", "personal_data", "analytics", "retention", "deletion", "residency"], "properties": {
+      "classification": {"enum": ["public", "internal", "confidential", "sensitive"]}, "expectations": {"type": "string", "minLength": 1}, "personal_data": {"type": "array", "items": {"type": "string"}}, "analytics": {"type": "array", "items": {"type": "string"}},
+      "retention": {"type": "string", "minLength": 1}, "deletion": {"type": "string", "minLength": 1}, "residency": {"type": ["string", "null"]}
+    }},
+    "infrastructure": {"type": "object", "additionalProperties": false, "required": ["github", "render", "mongodb_atlas", "cloudkit", "environments", "estimated_monthly_cost"], "properties": {
+      "github": {"type": "boolean"}, "render": {"type": "boolean"}, "mongodb_atlas": {"type": "boolean"}, "cloudkit": {"type": "boolean"}, "environments": {"type": "array", "minItems": 1, "items": {"enum": ["local", "staging", "production"]}}, "estimated_monthly_cost": {"type": ["integer", "number", "null"]}
+    }},
+    "delivery": {"type": "object", "additionalProperties": false, "required": ["eas_build", "eas_submit", "expo_updates", "update_policy", "testflight_trigger", "automatic_eas_on_commit"], "properties": {
+      "eas_build": {"const": true}, "eas_submit": {"const": true}, "expo_updates": {"type": "boolean"}, "update_policy": {"type": ["string", "null"]}, "testflight_trigger": {"const": "manual"}, "automatic_eas_on_commit": {"const": false}
+    }},
+    "quality": {"type": "object", "additionalProperties": false, "required": ["required_evals", "supported_devices", "accessibility"], "properties": {
+      "required_evals": {"type": "array", "minItems": 1, "items": {"type": "string"}}, "supported_devices": {"type": "array", "items": {"type": "string"}}, "accessibility": {"type": "boolean"}
+    }},
+    "approvals": {"type": "object", "additionalProperties": false, "required": ["owner", "gates"], "properties": {
+      "owner": {"type": "string", "minLength": 1}, "gates": {"type": "object", "additionalProperties": false, "required": ["testflight_build", "production_provisioning", "paid_tier_change", "destructive_action", "app_review_submission", "public_release"], "properties": {
+        "testflight_build": {"$ref": "#/$defs/gate"}, "production_provisioning": {"$ref": "#/$defs/gate"}, "paid_tier_change": {"$ref": "#/$defs/gate"}, "destructive_action": {"$ref": "#/$defs/gate"}, "app_review_submission": {"$ref": "#/$defs/gate"}, "public_release": {"$ref": "#/$defs/gate"}
+      }}
+    }}
+  },
+  "$defs": {
+    "gate": {"type": "object", "additionalProperties": false, "required": ["required", "approver", "status", "evidence", "approved_at"], "properties": {
+      "required": {"const": true}, "approver": {"type": "string", "minLength": 1}, "status": {"enum": ["pending", "approved", "rejected"]}, "evidence": {"type": ["string", "null"]}, "approved_at": {"type": ["string", "null"]}
+    }}
+  }
+}

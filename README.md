@@ -2,6 +2,18 @@
 
 This repository is the source of truth for how ThoughtSnap Labs plans, builds, reviews, releases, operates, and learns from mobile products. It contains standards, agent contracts, reusable-system catalogues, app-manifest schemas, bootstrap templates, prompts, and structured handoff guidance. It contains no product credentials and does not provision external services by itself.
 
+## Operational App Engineer CLI
+
+Phase 2 provides a Python 3.11+ standard-library planning engine. From the repository root:
+
+```powershell
+python -m thoughtsnap_engineer new --brief examples/sample-product-brief.md
+python -m thoughtsnap_engineer validate --workspace workspaces/porchlight-checklist
+python -m thoughtsnap_engineer status --workspace workspaces/porchlight-checklist
+```
+
+It creates only a planning pack. It does not scaffold applications, create repositories or credentials, contact providers, provision infrastructure, trigger builds, or submit releases. See [the CLI guide](docs/app-engineer-cli.md) for the brief contract, Windows setup, output structure, safe overwrite controls, troubleshooting, schemas, limitations, and Phase 3 handoff.
+
 ## Defaults
 
 - Mobile: React Native, Expo, and TypeScript.
@@ -67,6 +79,10 @@ TestFlight execution is always deliberate and manual; its exact required approve
 - `components/`: reusable-system registry.
 - `evals/`: quality evaluation registry.
 - `manifests/`: app source-of-truth schema and example.
+- `schemas/`: versioned executable Phase 2 planning contracts.
+- `thoughtsnap_engineer/`: local planning CLI package.
+- `examples/`: fictional product-brief input.
+- `workspaces/`: generated planning packs.
 - `templates/`: bootstrap guidance for apps, backends, and store copy.
 - `prompts/`: repeatable discovery and extraction workflows.
 - `handoffs/`: structured cross-agent work records.

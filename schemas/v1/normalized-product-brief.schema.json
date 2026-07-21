@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thoughtsnaplabs.example/schemas/v1/normalized-product-brief.schema.json",
+  "title": "Normalized product brief v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "product_name", "working_slug", "product_summary", "target_user", "primary_user_problem", "core_value_proposition", "target_platform", "core_user_journey", "v1_features", "monetisation_model", "data_and_privacy_expectations", "backend_requirement", "authentication_requirement", "ai_requirement", "release_goal", "explicit_exclusions", "architecture_decisions"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "product_name": {"type": "string", "minLength": 1},
+    "working_slug": {"type": "string", "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"},
+    "product_summary": {"type": "string", "minLength": 1},
+    "target_user": {"type": "string", "minLength": 1},
+    "primary_user_problem": {"type": "string", "minLength": 1},
+    "core_value_proposition": {"type": "string", "minLength": 1},
+    "target_platform": {"enum": ["ios", "android", "ios-and-android", "unknown"]},
+    "core_user_journey": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    "v1_features": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    "monetisation_model": {"enum": ["free", "one-time-purchase", "subscription", "unknown"]},
+    "data_and_privacy_expectations": {"type": "string", "minLength": 1},
+    "backend_requirement": {"enum": ["required", "not-required", "unknown"]},
+    "authentication_requirement": {"enum": ["required", "not-required", "unknown"]},
+    "ai_requirement": {"enum": ["required", "not-required", "unknown"]},
+    "release_goal": {"type": "string", "minLength": 1},
+    "explicit_exclusions": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    "architecture_decisions": {"type": "array", "minItems": 15, "items": {"type": "object"}}
+  }
+}

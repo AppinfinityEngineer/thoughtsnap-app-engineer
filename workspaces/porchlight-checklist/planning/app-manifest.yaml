@@ -1,0 +1,174 @@
+{
+  "app": {
+    "bundle_identifier": null,
+    "id": "porchlight-checklist",
+    "name": "Porchlight Checklist",
+    "owner": "ThoughtSnap Labs owner",
+    "repository": null,
+    "status": "discovery"
+  },
+  "approvals": {
+    "gates": {
+      "app_review_submission": {
+        "approved_at": null,
+        "approver": "ThoughtSnap Labs owner",
+        "evidence": null,
+        "required": true,
+        "status": "pending"
+      },
+      "destructive_action": {
+        "approved_at": null,
+        "approver": "ThoughtSnap Labs owner",
+        "evidence": null,
+        "required": true,
+        "status": "pending"
+      },
+      "paid_tier_change": {
+        "approved_at": null,
+        "approver": "ThoughtSnap Labs owner",
+        "evidence": null,
+        "required": true,
+        "status": "pending"
+      },
+      "production_provisioning": {
+        "approved_at": null,
+        "approver": "ThoughtSnap Labs owner",
+        "evidence": null,
+        "required": true,
+        "status": "pending"
+      },
+      "public_release": {
+        "approved_at": null,
+        "approver": "ThoughtSnap Labs owner",
+        "evidence": null,
+        "required": true,
+        "status": "pending"
+      },
+      "testflight_build": {
+        "approved_at": null,
+        "approver": "ThoughtSnap Labs owner",
+        "evidence": null,
+        "required": true,
+        "status": "pending"
+      }
+    },
+    "owner": "ThoughtSnap Labs owner"
+  },
+  "architecture": {
+    "ai": "not_required",
+    "authentication": "not_required",
+    "backend": "none",
+    "decisions": [
+      "react-native-expo",
+      "local-first",
+      "backend",
+      "fastapi",
+      "mongodb-atlas",
+      "cloudkit-icloud",
+      "authentication",
+      "ai-provider-proxy",
+      "analytics",
+      "liveops",
+      "subscription-iap",
+      "offline-behaviour",
+      "sensitive-data",
+      "infrastructure",
+      "release-approval-gates"
+    ],
+    "local_first": "required",
+    "reusable_systems": [
+      "onboarding",
+      "analytics",
+      "release"
+    ],
+    "sync": "deferred"
+  },
+  "data": {
+    "analytics": [
+      "Record anonymous, opt-out analytics for onboarding completion and routine completion only."
+    ],
+    "classification": "confidential",
+    "deletion": "deferred pending product and privacy review",
+    "expectations": "Routine names and checklist items are private user-authored data. Store them on-device, collect no account identity, exclude content from analytics, provide deletion, and disclose optional iCloud sync before it is enabled.",
+    "personal_data": [],
+    "residency": null,
+    "retention": "deferred pending product and privacy review"
+  },
+  "delivery": {
+    "automatic_eas_on_commit": false,
+    "eas_build": true,
+    "eas_submit": true,
+    "expo_updates": true,
+    "testflight_trigger": "manual",
+    "update_policy": "Only policy-compliant JS/assets compatible with the installed runtime; staged rollout and rollback required."
+  },
+  "infrastructure": {
+    "cloudkit": false,
+    "environments": [
+      "local"
+    ],
+    "estimated_monthly_cost": 0,
+    "github": true,
+    "mongodb_atlas": false,
+    "render": false
+  },
+  "manifest_version": 2,
+  "monetisation": {
+    "entitlement_source": "none",
+    "hard_paywall": false,
+    "iap_required": false,
+    "model": "unknown",
+    "products": []
+  },
+  "platforms": {
+    "android": false,
+    "ios": true,
+    "minimum_android_api": null,
+    "minimum_ios": null,
+    "mobile": "react-native-expo-typescript"
+  },
+  "product": {
+    "audience": [
+      "People who want a calm, repeatable way to remember everyday home routines."
+    ],
+    "core_journey": [
+      "Create a named routine from a short checklist.",
+      "Start the routine before leaving or after arriving home.",
+      "Mark each item complete and see the routine reset for next time.",
+      "Optionally enable iCloud sync after reviewing its privacy and conflict behaviour."
+    ],
+    "non_goals": [
+      "Shared household collaboration.",
+      "Location tracking or reminders based on location.",
+      "A web app or Android release in v1.",
+      "A custom backend, Render service, MongoDB Atlas, or account system.",
+      "AI-generated routines.",
+      "Production provisioning, App Review submission, or public release."
+    ],
+    "problem": "Small but important routine steps are easy to forget when leaving or returning home.",
+    "release_goal": "An internal TestFlight candidate that demonstrates the complete local-first routine journey, offline recovery, accessibility, optional sync decision boundary, and sandbox-ready purchase boundary without triggering a build.",
+    "success_metrics": [],
+    "summary": "A lightweight personal checklist that helps people remember small departure and arrival routines without creating an account.",
+    "v1_features": [
+      "Create, edit, reorder, archive, and run reusable checklists.",
+      "Store all routine content locally and work fully offline.",
+      "Offer optional iCloud sync, subject to product and privacy approval.",
+      "Record anonymous, opt-out analytics for onboarding completion and routine completion only.",
+      "Evaluate a one-time purchase or subscription that unlocks unlimited routines; do not assume a model or price."
+    ],
+    "value_proposition": "Create private reusable routines that remain fast and dependable without a network connection."
+  },
+  "quality": {
+    "accessibility": true,
+    "required_evals": [
+      "type-and-test-baseline",
+      "architecture-security-review",
+      "accessibility-baseline",
+      "offline-recovery",
+      "privacy-data-alignment",
+      "no-automatic-eas-build",
+      "release-readiness"
+    ],
+    "supported_devices": []
+  }
+}

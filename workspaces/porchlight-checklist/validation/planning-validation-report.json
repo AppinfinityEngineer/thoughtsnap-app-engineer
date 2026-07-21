@@ -1,0 +1,28 @@
+{
+  "checks": {
+    "approval_gates": true,
+    "internal_references": true,
+    "required_files": true,
+    "schemas": true,
+    "unknowns_tracked": true
+  },
+  "error_count": 0,
+  "errors": [],
+  "schema_version": "1.0.0",
+  "valid": true,
+  "validated_at": "2026-07-21T16:19:05Z",
+  "warning_count": 2,
+  "warnings": [
+    {
+      "code": "open_architecture_decisions",
+      "message": "4 architecture decision(s) remain deferred or approval-required.",
+      "path": "planning/architecture-decision-record.md"
+    },
+    {
+      "code": "unresolved_questions",
+      "message": "Unresolved questions remain; implementation handoffs stay blocked.",
+      "path": "planning/unresolved-questions.md"
+    }
+  ],
+  "workspace": "C:\\Users\\richp\\ThoughtSnapLabs\\thoughtsnap-app-engineer\\workspaces\\porchlight-checklist"
+}

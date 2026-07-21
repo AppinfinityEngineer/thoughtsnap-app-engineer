@@ -1,0 +1,11 @@
+{
+  "approval_status": "pending",
+  "brief_digest": "sha256:2cbab653017dd62dd65b5ea14a191fd818e1d12cad6a365a5702e16bebcf29e2",
+  "created_at": "2026-07-21T16:17:59Z",
+  "engine_version": "0.2.0",
+  "external_actions_performed": false,
+  "manifest_revision": "sha256:98c8fc7a865142597af07dc21440d9e1f7c0bf37328ed40d518ee2949b5edbe0",
+  "schema_version": "1.0.0",
+  "slug": "porchlight-checklist",
+  "state": "blocked"
+}

@@ -1,0 +1,219 @@
+{
+  "ai_requirement": "not-required",
+  "architecture_decisions": [
+    {
+      "downstream_impact": "Builder uses React Native, Expo, and strict TypeScript once approved.",
+      "evidence": [
+        "Target platform: ios"
+      ],
+      "id": "react-native-expo",
+      "rationale": "Repository mobile default fits the stated mobile target.",
+      "risks": [
+        "Native capabilities may require a development build."
+      ],
+      "status": "required"
+    },
+    {
+      "downstream_impact": "Builder defines local persistence, backup, deletion, and recovery.",
+      "evidence": [
+        "Data/privacy and journey: Routine names and checklist items are private user-authored data. Store them on-device, collect no account identity, exclude content from analytics, provide deletion, and disclose optional iCloud sync before it is enabled."
+      ],
+      "id": "local-first",
+      "rationale": "The brief explicitly expects useful device-local or offline behaviour.",
+      "risks": [
+        "Data loss or conflict if persistence semantics are incomplete."
+      ],
+      "status": "required"
+    },
+    {
+      "downstream_impact": "Infrastructure may proceed only when required and approved.",
+      "evidence": [
+        "Backend requirement: not-required"
+      ],
+      "id": "backend",
+      "rationale": "Preserve the brief's explicit backend requirement without inferring infrastructure.",
+      "risks": [
+        "Shared or trusted features would require this decision to be revisited."
+      ],
+      "status": "not_required"
+    },
+    {
+      "downstream_impact": "Builder adds no backend when not required.",
+      "evidence": [
+        "Backend requirement: not-required"
+      ],
+      "id": "fastapi",
+      "rationale": "FastAPI is the repository default only for a justified backend.",
+      "risks": [
+        "Adding FastAPI without a justified backend would create avoidable operations."
+      ],
+      "status": "not_required"
+    },
+    {
+      "downstream_impact": "Infrastructure must not provision Atlas without an approved data model.",
+      "evidence": [
+        "Backend requirement: not-required"
+      ],
+      "id": "mongodb-atlas",
+      "rationale": "Atlas is conditional on a shared server-side data model and needs separate confirmation.",
+      "risks": [
+        "Unnecessary shared storage increases privacy and operational cost."
+      ],
+      "status": "not_required"
+    },
+    {
+      "downstream_impact": "Builder keeps sync behind an interface; Infrastructure does not provision it.",
+      "evidence": [
+        "Brief cloud-sync evidence: present"
+      ],
+      "id": "cloudkit-icloud",
+      "rationale": "Optional Apple cloud sync is a product and privacy choice.",
+      "risks": [
+        "Account availability, conflicts, deletion, and platform scope need definition."
+      ],
+      "status": "approval_required"
+    },
+    {
+      "downstream_impact": "Builder implements no identity flow until this is required.",
+      "evidence": [
+        "Authentication requirement: not-required"
+      ],
+      "id": "authentication",
+      "rationale": "Preserve the stated authentication requirement.",
+      "risks": [
+        "Future account-owned or shared data would require this decision to be revisited."
+      ],
+      "status": "not_required"
+    },
+    {
+      "downstream_impact": "No AI integration or credentials may be created while deferred or not required.",
+      "evidence": [
+        "AI requirement: not-required"
+      ],
+      "id": "ai-provider-proxy",
+      "rationale": "AI and any provider/proxy must be justified by the product brief.",
+      "risks": [
+        "Future AI scope would require privacy, cost, latency, and secret-handling review."
+      ],
+      "status": "not_required"
+    },
+    {
+      "downstream_impact": "Builder uses a typed, privacy-reviewed event contract only when defined.",
+      "evidence": [
+        "Analytics evidence: present"
+      ],
+      "id": "analytics",
+      "rationale": "The brief requests analytics.",
+      "risks": [
+        "Event collection can exceed user expectations without minimisation."
+      ],
+      "status": "required"
+    },
+    {
+      "downstream_impact": "Builder uses static safe defaults for v1.",
+      "evidence": [
+        "No LiveOps requirement in the brief."
+      ],
+      "id": "liveops",
+      "rationale": "No dynamic remote configuration need is established.",
+      "risks": [
+        "Adding remote configuration would create unnecessary policy and failure risk."
+      ],
+      "status": "not_required"
+    },
+    {
+      "downstream_impact": "Builder plans an entitlement boundary; Release requires configured products.",
+      "evidence": [
+        "Monetisation model: unknown"
+      ],
+      "id": "subscription-iap",
+      "rationale": "Digital paid access uses App Store-compliant IAP.",
+      "risks": [
+        "Pricing, entitlement, restore, and disclosures need approval and testing."
+      ],
+      "status": "deferred"
+    },
+    {
+      "downstream_impact": "Acceptance criteria cover offline, reconnection, and recovery.",
+      "evidence": [
+        "Local/offline evidence: present"
+      ],
+      "id": "offline-behaviour",
+      "rationale": "Offline behaviour follows the local-first expectation.",
+      "risks": [
+        "Unclear offline writes can cause silent data loss."
+      ],
+      "status": "required"
+    },
+    {
+      "downstream_impact": "Reviewer verifies storage, logging, retention, and deletion.",
+      "evidence": [
+        "Routine names and checklist items are private user-authored data. Store them on-device, collect no account identity, exclude content from analytics, provide deletion, and disclose optional iCloud sync before it is enabled."
+      ],
+      "id": "sensitive-data",
+      "rationale": "The brief indicates private or sensitive information.",
+      "risks": [
+        "Classification may change after privacy review."
+      ],
+      "status": "required"
+    },
+    {
+      "downstream_impact": "Infrastructure handoff is blocked or no-op until requirements and gates allow work.",
+      "evidence": [
+        "Backend=not-required; optional cloud sync=yes"
+      ],
+      "id": "infrastructure",
+      "rationale": "Infrastructure follows only approved backend or sync needs.",
+      "risks": [
+        "Provisioning before approval violates the operating model."
+      ],
+      "status": "approval_required"
+    },
+    {
+      "downstream_impact": "TestFlight, production, paid changes, destructive actions, App Review, and public release remain pending.",
+      "evidence": [
+        "Repository release and approval standards."
+      ],
+      "id": "release-approval-gates",
+      "rationale": "Existing Engineering OS gates remain mandatory and distinct.",
+      "risks": [
+        "One approval cannot be reused for another gate."
+      ],
+      "status": "approval_required"
+    }
+  ],
+  "authentication_requirement": "not-required",
+  "backend_requirement": "not-required",
+  "core_user_journey": [
+    "Create a named routine from a short checklist.",
+    "Start the routine before leaving or after arriving home.",
+    "Mark each item complete and see the routine reset for next time.",
+    "Optionally enable iCloud sync after reviewing its privacy and conflict behaviour."
+  ],
+  "core_value_proposition": "Create private reusable routines that remain fast and dependable without a network connection.",
+  "data_and_privacy_expectations": "Routine names and checklist items are private user-authored data. Store them on-device, collect no account identity, exclude content from analytics, provide deletion, and disclose optional iCloud sync before it is enabled.",
+  "explicit_exclusions": [
+    "Shared household collaboration.",
+    "Location tracking or reminders based on location.",
+    "A web app or Android release in v1.",
+    "A custom backend, Render service, MongoDB Atlas, or account system.",
+    "AI-generated routines.",
+    "Production provisioning, App Review submission, or public release."
+  ],
+  "monetisation_model": "unknown",
+  "primary_user_problem": "Small but important routine steps are easy to forget when leaving or returning home.",
+  "product_name": "Porchlight Checklist",
+  "product_summary": "A lightweight personal checklist that helps people remember small departure and arrival routines without creating an account.",
+  "release_goal": "An internal TestFlight candidate that demonstrates the complete local-first routine journey, offline recovery, accessibility, optional sync decision boundary, and sandbox-ready purchase boundary without triggering a build.",
+  "schema_version": "1.0.0",
+  "target_platform": "ios",
+  "target_user": "People who want a calm, repeatable way to remember everyday home routines.",
+  "v1_features": [
+    "Create, edit, reorder, archive, and run reusable checklists.",
+    "Store all routine content locally and work fully offline.",
+    "Offer optional iCloud sync, subject to product and privacy approval.",
+    "Record anonymous, opt-out analytics for onboarding completion and routine completion only.",
+    "Evaluate a one-time purchase or subscription that unlocks unlimited routines; do not assume a model or price."
+  ],
+  "working_slug": "porchlight-checklist"
+}

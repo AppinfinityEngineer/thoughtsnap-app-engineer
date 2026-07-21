@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thoughtsnaplabs.example/schemas/v1/validation-report.schema.json",
+  "title": "Planning validation report v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "validated_at", "workspace", "valid", "error_count", "warning_count", "errors", "warnings", "checks"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"}, "validated_at": {"type": "string", "minLength": 1}, "workspace": {"type": "string", "minLength": 1},
+    "valid": {"type": "boolean"}, "error_count": {"type": "integer"}, "warning_count": {"type": "integer"},
+    "errors": {"type": "array", "items": {"type": "object"}}, "warnings": {"type": "array", "items": {"type": "object"}},
+    "checks": {"type": "object"}
+  }
+}

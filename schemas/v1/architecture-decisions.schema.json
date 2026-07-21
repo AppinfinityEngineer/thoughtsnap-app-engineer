@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thoughtsnaplabs.example/schemas/v1/architecture-decisions.schema.json",
+  "title": "Architecture decisions v1",
+  "type": "array",
+  "minItems": 15,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "status", "rationale", "evidence", "risks", "downstream_impact"],
+    "properties": {
+      "id": {"type": "string", "minLength": 1},
+      "status": {"enum": ["required", "not_required", "deferred", "approval_required"]},
+      "rationale": {"type": "string", "minLength": 1},
+      "evidence": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+      "risks": {"type": "array", "items": {"type": "string"}},
+      "downstream_impact": {"type": "string", "minLength": 1}
+    }
+  }
+}

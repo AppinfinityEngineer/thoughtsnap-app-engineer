@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://thoughtsnaplabs.example/schemas/v1/reviewer-handoff.schema.json","title":"Reviewer handoff profile v1","type":"object","required":["to_agent"],"properties":{"to_agent":{"const":"reviewer"}}}

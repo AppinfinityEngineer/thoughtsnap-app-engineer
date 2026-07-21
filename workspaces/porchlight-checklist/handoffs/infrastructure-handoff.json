@@ -1,0 +1,58 @@
+{
+  "acceptance_criteria": [
+    "Use the current manifest revision",
+    "Do not expand scope or bypass approval gates",
+    "Return a structured handoff with verification evidence"
+  ],
+  "app_id": "porchlight-checklist",
+  "approval_gate": "planning-approval",
+  "created_at": "2026-07-21T16:17:59Z",
+  "dependencies": [
+    "Q-001",
+    "Q-002",
+    "Q-003",
+    "Q-004"
+  ],
+  "from_agent": "app-engineer",
+  "handoff_id": "HO-PLAN-INFRASTRUCTURE",
+  "inputs": [
+    "planning/app-manifest.yaml",
+    "planning/architecture-decision-record.md",
+    "planning/product-specification.md"
+  ],
+  "manifest_revision": "sha256:98c8fc7a865142597af07dc21440d9e1f7c0bf37328ed40d518ee2949b5edbe0",
+  "next_actions": [
+    "Resolve blockers and obtain narrow approval evidence before execution"
+  ],
+  "objective": "Confirm that no infrastructure is provisioned until architecture requires and approvals permit it.",
+  "outputs": [
+    "necessity and approval assessment",
+    "resource inventory only if later authorised",
+    "infrastructure handoff"
+  ],
+  "required_approvals": [
+    "planning approval",
+    "production provisioning"
+  ],
+  "risks": [
+    "Account availability, conflicts, deletion, and platform scope need definition.",
+    "Adding FastAPI without a justified backend would create avoidable operations.",
+    "Adding remote configuration would create unnecessary policy and failure risk.",
+    "Classification may change after privacy review.",
+    "Data loss or conflict if persistence semantics are incomplete.",
+    "Event collection can exceed user expectations without minimisation.",
+    "Future AI scope would require privacy, cost, latency, and secret-handling review.",
+    "Future account-owned or shared data would require this decision to be revisited.",
+    "Native capabilities may require a development build.",
+    "One approval cannot be reused for another gate.",
+    "Pricing, entitlement, restore, and disclosures need approval and testing.",
+    "Provisioning before approval violates the operating model.",
+    "Shared or trusted features would require this decision to be revisited.",
+    "Unclear offline writes can cause silent data loss.",
+    "Unnecessary shared storage increases privacy and operational cost."
+  ],
+  "schema_version": "1.0.0",
+  "scope": "Confirm that no infrastructure is provisioned until architecture requires and approvals permit it.",
+  "status": "blocked",
+  "to_agent": "infrastructure"
+}
