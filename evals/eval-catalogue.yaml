@@ -1,0 +1,123 @@
+version: 1
+evals:
+  - id: type-and-test-baseline
+    owner: builder
+    kind: automated
+    trigger: pull_request
+    blocking: true
+    evidence: command logs and test report
+    pass_criteria:
+      - formatting, lint, and strict type checks pass
+      - unit and integration tests pass
+
+  - id: architecture-security-review
+    owner: reviewer
+    kind: human
+    trigger: pull_request
+    blocking: true
+    evidence: structured review handoff
+    pass_criteria:
+      - manifest and approved architecture are followed
+      - no unresolved high or critical security finding
+      - tests cover material trust and failure boundaries
+
+  - id: onboarding-critical-states
+    owner: visual-qa
+    kind: human
+    trigger: release_candidate
+    blocking: true
+    evidence: device-state matrix and screenshots
+    pass_criteria:
+      - start, progress, interruption, completion, and recovery work
+      - loading, error, offline, and accessibility states are usable
+
+  - id: paywall-compliance
+    owner: reviewer
+    kind: mixed
+    trigger: release_candidate
+    blocking: true
+    evidence: purchase configuration review and UI evidence
+    pass_criteria:
+      - pricing, duration, trial, renewal, privacy, and terms are accurate
+      - digital access uses App Store-compliant IAP
+      - hard entitlement boundary matches the manifest
+
+  - id: purchase-restoration
+    owner: visual-qa
+    kind: human
+    trigger: release_candidate
+    blocking: true
+    evidence: sandbox purchase and restore record
+    pass_criteria:
+      - successful purchase grants the expected entitlement
+      - restore succeeds after reinstall or account-appropriate reset
+      - cancellation and billing errors have clear recovery
+
+  - id: accessibility-baseline
+    owner: visual-qa
+    kind: human
+    trigger: release_candidate
+    blocking: true
+    evidence: accessibility matrix and findings
+    pass_criteria:
+      - screen reader labels and focus order are meaningful
+      - dynamic type, contrast, motion, and touch targets meet the standard
+
+  - id: offline-recovery
+    owner: reviewer
+    kind: mixed
+    trigger: pull_request
+    blocking: true
+    evidence: automated results and scenario record
+    pass_criteria:
+      - supported reads and writes behave as the manifest declares offline
+      - reconnection, conflict, and error recovery avoid silent data loss
+
+  - id: analytics-contract
+    owner: reviewer
+    kind: automated
+    trigger: pull_request
+    blocking: true
+    evidence: schema/contract test results
+    pass_criteria:
+      - event names and properties match the typed taxonomy
+      - payloads exclude prohibited or unexpected fields
+
+  - id: privacy-data-alignment
+    owner: reviewer
+    kind: human
+    trigger: release_candidate
+    blocking: true
+    evidence: data-flow and App Store privacy comparison
+    pass_criteria:
+      - implementation, disclosure, retention, and store declarations agree
+
+  - id: liveops-fail-safe
+    owner: reviewer
+    kind: mixed
+    trigger: release_candidate
+    blocking: true
+    evidence: failure-injection results
+    pass_criteria:
+      - invalid or unavailable configuration uses safe defaults or last-known-good state
+      - rollout can be stopped without bypassing platform policy
+
+  - id: no-automatic-eas-build
+    owner: release
+    kind: automated
+    trigger: pull_request
+    blocking: true
+    evidence: workflow policy check
+    pass_criteria:
+      - no push, pull_request, schedule, or chained workflow event can invoke EAS Build
+      - TestFlight build entry point requires workflow_dispatch or an approved operator command
+
+  - id: release-readiness
+    owner: release
+    kind: human
+    trigger: testflight_candidate
+    blocking: true
+    evidence: release handoff and approval records
+    pass_criteria:
+      - required CI, review, Visual QA, privacy, IAP, metadata, and rollback checks pass
+      - TestFlight approval is recorded before execution

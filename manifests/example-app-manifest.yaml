@@ -1,0 +1,137 @@
+manifest_version: 1
+app:
+  id: example-thoughtsnap-app
+  name: Example ThoughtSnap App
+  owner: ThoughtSnap Labs owner
+  status: idea
+  repository: null
+  bundle_identifier: null
+
+product:
+  problem: Replace with the specific user problem.
+  audience:
+    - Replace with the primary audience.
+  value_proposition: Replace with the distinct product promise.
+  success_metrics:
+    - onboarding completion rate
+    - trial or purchase conversion rate
+    - retained active users
+  non_goals:
+    - Features not required for the first TestFlight milestone.
+
+platforms:
+  mobile: react-native-expo-typescript
+  ios: true
+  android: false
+  minimum_ios: null
+  minimum_android_api: null
+
+architecture:
+  local_first: true
+  sync: cloudkit
+  backend: none
+  reusable_systems:
+    - onboarding
+    - paywall
+    - analytics
+    - liveops
+    - release
+  decisions:
+    - ADR-0001-local-first-and-cloudkit
+
+monetisation:
+  model: subscription
+  hard_paywall: true
+  iap_required: true
+  entitlement_source: app-store-local
+  products:
+    - Replace with an App Store Connect product ID before release preparation.
+
+data:
+  classification: confidential
+  personal_data:
+    - Replace with the minimum data the app actually handles.
+  analytics:
+    - anonymous product interaction events
+  retention: Define an evidence-based minimum retention period.
+  deletion: Define in-app and support-assisted deletion behaviour.
+  residency: null
+
+infrastructure:
+  github: true
+  render: false
+  mongodb_atlas: false
+  cloudkit: true
+  environments:
+    - local
+    - staging
+    - production
+  estimated_monthly_cost: 0
+
+delivery:
+  eas_build: true
+  eas_submit: true
+  expo_updates: true
+  update_policy: Only policy-compliant JS/assets compatible with the installed runtime; staged rollout and rollback required.
+  testflight_trigger: manual
+  automatic_eas_on_commit: false
+
+quality:
+  required_evals:
+    - type-and-test-baseline
+    - architecture-security-review
+    - onboarding-critical-states
+    - paywall-compliance
+    - purchase-restoration
+    - accessibility-baseline
+    - offline-recovery
+    - analytics-contract
+    - privacy-data-alignment
+    - liveops-fail-safe
+    - no-automatic-eas-build
+    - release-readiness
+  supported_devices:
+    - current compact iPhone
+    - current standard iPhone
+    - oldest supported iPhone
+  accessibility: true
+
+approvals:
+  owner: ThoughtSnap Labs owner
+  gates:
+    testflight_build:
+      required: true
+      approver: ThoughtSnap Labs owner
+      status: pending
+      evidence: null
+      approved_at: null
+    production_provisioning:
+      required: true
+      approver: ThoughtSnap Labs owner
+      status: pending
+      evidence: null
+      approved_at: null
+    paid_tier_change:
+      required: true
+      approver: ThoughtSnap Labs owner
+      status: pending
+      evidence: null
+      approved_at: null
+    destructive_action:
+      required: true
+      approver: ThoughtSnap Labs owner
+      status: pending
+      evidence: null
+      approved_at: null
+    app_review_submission:
+      required: true
+      approver: ThoughtSnap Labs owner
+      status: pending
+      evidence: null
+      approved_at: null
+    public_release:
+      required: true
+      approver: ThoughtSnap Labs owner
+      status: pending
+      evidence: null
+      approved_at: null

@@ -1,0 +1,141 @@
+version: 1
+updated_at: null
+components:
+  - id: reusable-onboarding
+    category: onboarding
+    name: Reusable onboarding system
+    status: candidate
+    source:
+      repository: null
+      path: null
+      commit: null
+    owner: app-engineering
+    compatibility:
+      platform: [ios, android]
+      framework: react-native
+      runtime: expo
+      language: typescript
+      expo_sdk: null
+    provides:
+      - configurable multi-step onboarding
+      - progress and skip policy
+      - analytics event contract
+      - loading and recovery states
+    requires:
+      - app-specific content configuration
+      - accessibility verification
+      - privacy review for collected answers
+    evidence:
+      tests: []
+      evals: [onboarding-critical-states, accessibility-baseline]
+      apps_used_in: []
+    notes: Discover and extract from an existing repository before use.
+
+  - id: reusable-hard-paywall
+    category: paywall
+    name: App Store-compliant hard paywall
+    status: candidate
+    source: {repository: null, path: null, commit: null}
+    owner: app-engineering
+    compatibility:
+      platform: [ios]
+      framework: react-native
+      runtime: expo
+      language: typescript
+      expo_sdk: null
+    provides:
+      - product presentation and entitlement boundary
+      - purchase and restore entry points
+      - trial and recurring-price disclosure slots
+      - analytics event contract
+    requires:
+      - approved IAP provider integration
+      - App Store product configuration
+      - sandbox purchase and restore testing
+      - privacy and legal links
+    evidence:
+      tests: []
+      evals: [paywall-compliance, purchase-restoration, accessibility-baseline]
+      apps_used_in: []
+    notes: Pricing and products are configuration; client entitlement state is not a server trust boundary.
+
+  - id: reusable-analytics
+    category: analytics
+    name: Typed privacy-aware analytics adapter
+    status: candidate
+    source: {repository: null, path: null, commit: null}
+    owner: app-engineering
+    compatibility:
+      platform: [ios, android, backend]
+      framework: provider-neutral
+      runtime: expo
+      language: typescript
+      expo_sdk: null
+    provides:
+      - typed event names and properties
+      - provider adapter boundary
+      - consent and disable controls
+      - safe development sink
+    requires:
+      - event taxonomy
+      - data minimisation review
+      - App Store privacy alignment
+    evidence:
+      tests: []
+      evals: [analytics-contract, privacy-data-alignment]
+      apps_used_in: []
+    notes: Never include secrets or unnecessary personal data in event payloads.
+
+  - id: reusable-liveops
+    category: liveops
+    name: Typed LiveOps configuration system
+    status: candidate
+    source: {repository: null, path: null, commit: null}
+    owner: app-engineering
+    compatibility:
+      platform: [ios, android]
+      framework: react-native
+      runtime: expo
+      language: typescript
+      expo_sdk: null
+    provides:
+      - validated remote configuration
+      - safe defaults and cached last-known-good values
+      - audience and rollout hooks
+      - kill-switch semantics
+    requires:
+      - approved configuration provider
+      - failure and rollback policy
+      - privacy review
+    evidence:
+      tests: []
+      evals: [liveops-fail-safe, offline-recovery]
+      apps_used_in: []
+    notes: LiveOps must not bypass App Review or materially change unreviewed native behaviour.
+
+  - id: reusable-release-workflow
+    category: release
+    name: Manual EAS TestFlight workflow
+    status: candidate
+    source: {repository: null, path: null, commit: null}
+    owner: release-engineering
+    compatibility:
+      platform: [ios]
+      framework: github-actions
+      runtime: eas
+      language: yaml
+      expo_sdk: null
+    provides:
+      - deliberate workflow_dispatch trigger
+      - preflight quality gates
+      - EAS Build and Submit stages
+      - build evidence capture
+    requires:
+      - protected GitHub environment
+      - approved secret references
+      - manifest-defined TestFlight approval
+    evidence:
+      tests: []
+      evals: [no-automatic-eas-build, release-readiness]
+      apps_used_in: []
+    notes: Must never run EAS Build on push or pull_request events.
