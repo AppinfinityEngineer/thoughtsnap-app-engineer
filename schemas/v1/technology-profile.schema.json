@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "https://thoughtsnaplabs.example/schemas/v1/technology-profile.schema.json", "title": "Technology profile v1",
+  "type": "object", "additionalProperties": false, "required": ["schema_version", "languages", "package_managers", "dependencies", "detections"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "languages": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "file_count"], "properties": {"name": {"type": "string"}, "file_count": {"type": "integer"}}}},
+    "package_managers": {"type": "array", "items": {"type": "string"}}, "dependencies": {"type": "array", "items": {"type": "string"}},
+    "detections": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "kind", "evidence_paths"], "properties": {"name": {"type": "string"}, "kind": {"type": "string"}, "evidence_paths": {"type": "array", "items": {"type": "string"}}}}}
+  }
+}

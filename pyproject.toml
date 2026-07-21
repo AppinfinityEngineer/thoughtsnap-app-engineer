@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "thoughtsnap-engineer"
-version = "0.2.0"
-description = "Local planning workspace generator for the ThoughtSnap Labs Engineering OS"
+version = "0.3.0"
+description = "Local planning and read-only repository discovery for the ThoughtSnap Labs Engineering OS"
 requires-python = ">=3.11"
 dependencies = []
 

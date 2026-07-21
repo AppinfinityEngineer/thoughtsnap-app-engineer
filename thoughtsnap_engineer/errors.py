@@ -15,3 +15,7 @@ class WorkspaceError(EngineerError):
 
 class SchemaValidationError(EngineerError):
     """A document does not conform to its schema."""
+
+
+class DiscoveryError(EngineerError):
+    """A repository cannot be safely discovered or a report is invalid."""

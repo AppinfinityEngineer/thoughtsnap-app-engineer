@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "https://thoughtsnaplabs.example/schemas/v1/discovery-file-index.schema.json", "title": "Safe discovery file index v1",
+  "type": "object", "additionalProperties": false, "required": ["schema_version", "files", "excluded"], "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "files": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["path", "size_bytes", "language", "content_hash", "symbols"], "properties": {"path": {"type": "string"}, "size_bytes": {"type": "integer"}, "language": {"type": "string"}, "content_hash": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$"}, "symbols": {"type": "array", "items": {"type": "string"}}}}},
+    "excluded": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["path", "reason"], "properties": {"path": {"type": "string"}, "reason": {"type": "string"}}}}
+  }
+}

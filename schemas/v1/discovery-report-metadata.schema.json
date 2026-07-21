@@ -1,0 +1,5 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "https://thoughtsnaplabs.example/schemas/v1/discovery-report-metadata.schema.json", "title": "Discovery report metadata v1",
+  "type": "object", "additionalProperties": false, "required": ["schema_version", "engine_version", "report_id", "generated_at", "repository_id", "source_repository_read_only", "external_network_calls", "approval_status"],
+  "properties": {"schema_version": {"const": "1.0.0"}, "engine_version": {"type": "string"}, "report_id": {"type": "string"}, "generated_at": {"type": "string"}, "repository_id": {"type": "string"}, "source_repository_read_only": {"const": true}, "external_network_calls": {"const": false}, "approval_status": {"const": "unreviewed"}}
+}

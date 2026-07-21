@@ -1,0 +1,4 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "https://thoughtsnaplabs.example/schemas/v1/discovery-run.schema.json", "title": "Latest discovery run index v1",
+  "type": "object", "additionalProperties": false, "required": ["schema_version", "generated_at", "reports"], "properties": {"schema_version": {"const": "1.0.0"}, "generated_at": {"type": "string"}, "reports": {"type": "array", "minItems": 1, "items": {"type": "string"}}}
+}

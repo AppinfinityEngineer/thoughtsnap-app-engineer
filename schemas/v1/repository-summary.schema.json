@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "https://thoughtsnaplabs.example/schemas/v1/repository-summary.schema.json", "title": "Repository discovery summary v1",
+  "type": "object", "additionalProperties": false, "required": ["schema_version", "repository", "scan", "candidate_count", "duplication_candidate_count"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "repository": {"type": "object", "additionalProperties": false, "required": ["id", "name", "path"], "properties": {"id": {"type": "string"}, "name": {"type": "string"}, "path": {"type": "string"}}},
+    "scan": {"type": "object", "additionalProperties": false, "required": ["included_file_count", "excluded_path_count", "maximum_file_size", "ignore_patterns", "source_modified", "network_accessed"], "properties": {
+      "included_file_count": {"type": "integer"}, "excluded_path_count": {"type": "integer"}, "maximum_file_size": {"type": "integer"}, "ignore_patterns": {"type": "array", "items": {"type": "string"}}, "source_modified": {"const": false}, "network_accessed": {"const": false}
+    }},
+    "candidate_count": {"type": "integer"}, "duplication_candidate_count": {"type": "integer"}
+  }
+}

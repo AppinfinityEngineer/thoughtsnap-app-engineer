@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "https://thoughtsnaplabs.example/schemas/v1/duplication-candidate-list.schema.json", "title": "Potential duplication candidate list v1",
+  "type": "object", "additionalProperties": false, "required": ["schema_version", "candidates"], "properties": {
+    "schema_version": {"const": "1.0.0"}, "candidates": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+      "required": ["schema_version", "duplication_id", "method", "match_value", "confidence_score", "certainty", "repositories", "evidence", "rationale"],
+      "properties": {"schema_version": {"const": "1.0.0"}, "duplication_id": {"type": "string"}, "method": {"enum": ["normalized_content_hash", "exported_symbol_name", "file_name", "dependency_combination", "directory_structure", "configuration_pattern"]}, "match_value": {"type": "string"}, "confidence_score": {"type": "number"}, "certainty": {"const": "potential_duplicate"}, "repositories": {"type": "array", "minItems": 2, "items": {"type": "string"}}, "evidence": {"type": "array", "minItems": 2, "items": {"type": "object"}}, "rationale": {"type": "string"}}
+    }}
+  }
+}

@@ -71,4 +71,4 @@ Planning contracts are versioned under `schemas/v1/`. App Manifest v2 extends th
 
 Phase 3 may consume only a validated and approved workspace. It should read the manifest revision, resolve blockers, accept a bounded handoff, and then scaffold or implement in a separate authorised workflow. Phase 2 itself never performs those actions.
 
-Current limitations: the Markdown parser intentionally supports the documented heading format rather than arbitrary prose; JSON-compatible YAML is emitted instead of presentation-oriented YAML; planning approval recording is manual; and no repository discovery or external integration is automated.
+Current planning limitations: the Markdown parser intentionally supports the documented heading format rather than arbitrary prose; JSON-compatible YAML is emitted instead of presentation-oriented YAML; and planning approval recording is manual. Local read-only repository discovery is documented separately in `docs/repository-discovery.md`; no external integration is automated.

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "https://thoughtsnaplabs.example/schemas/v1/reusable-component-candidate-list.schema.json", "title": "Reusable component candidate list v1",
+  "type": "object", "additionalProperties": false, "required": ["schema_version", "components"],
+  "properties": {"schema_version": {"const": "1.0.0"}, "components": {"type": "array", "items": {"$ref": "#/$defs/component"}}},
+  "$defs": {"component": {
+    "type": "object", "additionalProperties": false,
+    "required": ["schema_version", "component_id", "name", "category", "status", "source_repository", "source_paths", "technology", "confidence_score", "maturity", "test_coverage_evidence", "production_usage_evidence", "dependencies", "secrets_or_configuration_dependencies", "portability", "extraction_difficulty", "standards_compatibility", "risks", "recommended_action", "rationale", "evidence"],
+    "properties": {
+      "schema_version": {"const": "1.0.0"}, "component_id": {"type": "string", "minLength": 1}, "name": {"type": "string", "minLength": 1}, "category": {"type": "string", "minLength": 1},
+      "status": {"enum": ["discovered", "under_review", "approved", "rejected", "superseded"]}, "source_repository": {"type": "string"}, "source_paths": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+      "technology": {"type": "array", "items": {"type": "string"}}, "confidence_score": {"type": "number"}, "maturity": {"enum": ["unverified", "tested", "production_evidence"]},
+      "test_coverage_evidence": {"type": "array", "items": {"type": "string"}}, "production_usage_evidence": {"type": "array", "items": {"type": "string"}}, "dependencies": {"type": "array", "items": {"type": "string"}},
+      "secrets_or_configuration_dependencies": {"type": "array", "items": {"type": "string"}}, "portability": {"enum": ["potentially_portable", "requires_adaptation", "repository_specific"]}, "extraction_difficulty": {"enum": ["low", "medium", "high"]},
+      "standards_compatibility": {"enum": ["compatible", "incompatible", "needs_review"]}, "risks": {"type": "array", "items": {"type": "string"}},
+      "recommended_action": {"enum": ["reuse_as_is", "extract", "adapt", "reference_only", "reject", "needs_review"]}, "rationale": {"type": "string", "minLength": 1}, "evidence": {"type": "object"},
+      "review": {"type": "object"}
+    }
+  }}
+}

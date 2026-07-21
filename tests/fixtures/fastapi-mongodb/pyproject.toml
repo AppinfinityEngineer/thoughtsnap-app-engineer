@@ -1,0 +1,7 @@
+[project]
+name = "fixture-fastapi-mongodb"
+version = "0.0.1"
+dependencies = ["fastapi", "motor", "uvicorn"]
+
+[project.optional-dependencies]
+test = ["pytest"]

@@ -35,6 +35,7 @@ approval_gate: "gate id or none"
 - A `needs-approval` handoff identifies the action, environment, cost/destructive impact, approver, and rollback plan.
 - The receiving agent records acceptance or rejection and any scope correction.
 - Material architecture, privacy, monetisation, infrastructure, or release decisions also update the manifest and decision log.
+- Builder handoffs identify the reusable-component catalogue revision inspected, selected approved component IDs, pending review requests, reasons for any new implementation, and licensing or attribution considerations. Discovery never implies approval.
 - Chat messages may notify, but they do not replace the stored handoff.
 
 ## Approval evidence

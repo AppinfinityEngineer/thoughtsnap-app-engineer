@@ -6,7 +6,8 @@ PACKAGE_ROOT = Path(__file__).resolve().parent
 REPOSITORY_ROOT = PACKAGE_ROOT.parent
 SCHEMA_ROOT = REPOSITORY_ROOT / "schemas" / "v1"
 SCHEMA_VERSION = "1.0.0"
-ENGINE_VERSION = "0.2.0"
+ENGINE_VERSION = "0.3.0"
+DISCOVERY_SCHEMA_VERSION = "1.0.0"
 
 REQUIRED_BRIEF_FIELDS = (
     "product_name", "working_slug", "product_summary", "target_user",

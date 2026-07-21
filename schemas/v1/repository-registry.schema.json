@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thoughtsnaplabs.example/schemas/v1/repository-registry.schema.json",
+  "title": "Local discovery repository registry v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "repositories"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "repositories": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["repository_id", "name", "local_path", "scan_authorization", "last_scanned_at", "latest_report", "read_only"], "properties": {
+      "repository_id": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"}, "name": {"type": "string", "minLength": 1}, "local_path": {"type": "string", "minLength": 1},
+      "scan_authorization": {"const": "explicit_cli_argument"}, "last_scanned_at": {"type": "string", "minLength": 1}, "latest_report": {"type": "string", "minLength": 1}, "read_only": {"const": true}
+    }} }
+  }
+}

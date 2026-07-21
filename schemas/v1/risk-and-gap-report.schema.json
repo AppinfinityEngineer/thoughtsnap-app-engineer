@@ -1,0 +1,6 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "https://thoughtsnaplabs.example/schemas/v1/risk-and-gap-report.schema.json", "title": "Discovery risk and gap report v1",
+  "type": "object", "additionalProperties": false, "required": ["schema_version", "risks_and_gaps"], "properties": {
+    "schema_version": {"const": "1.0.0"}, "risks_and_gaps": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "severity", "detail"], "properties": {"id": {"type": "string"}, "severity": {"enum": ["info", "low", "medium", "high", "critical"]}, "detail": {"type": "string"}}}}
+  }
+}

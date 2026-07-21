@@ -10,6 +10,9 @@ Phase 2 provides a Python 3.11+ standard-library planning engine. From the repos
 python -m thoughtsnap_engineer new --brief examples/sample-product-brief.md
 python -m thoughtsnap_engineer validate --workspace workspaces/porchlight-checklist
 python -m thoughtsnap_engineer status --workspace workspaces/porchlight-checklist
+python -m thoughtsnap_engineer discover --repo "C:\path\to\local-repository"
+python -m thoughtsnap_engineer catalogue
+python -m thoughtsnap_engineer discovery-status --report discovery/reports/latest
 ```
 
 It creates only a planning pack. It does not scaffold applications, create repositories or credentials, contact providers, provision infrastructure, trigger builds, or submit releases. See [the CLI guide](docs/app-engineer-cli.md) for the brief contract, Windows setup, output structure, safe overwrite controls, troubleshooting, schemas, limitations, and Phase 3 handoff.
@@ -57,7 +60,9 @@ Every transfer follows [the handoff standard](docs/agent-handoff-standard.md) an
 
 ## Reusable component discovery
 
-Existing ThoughtSnap Labs app repositories are the discovery source for proven onboarding, paywall, analytics, LiveOps, release, and UI systems. Use `prompts/repository-discovery.md` to inventory candidates and `prompts/reusable-component-extraction.md` to extract them without copying app-specific secrets, identifiers, branding, or undocumented assumptions. Record approved assets in `components/component-catalogue.yaml`; the catalogue stores provenance, compatibility, ownership, tests, accessibility evidence, and maturity.
+Phase 3A adds local-only, read-only repository discovery for onboarding, paywall, purchases, analytics, LiveOps, persistence, sync, API, backend, deployment, testing, release, and UI candidates. Multiple explicitly supplied Windows paths can be scanned in one run. Secret-bearing paths, dependency trees, build output, Git object data, binaries, caches, and oversized files are excluded before content analysis. Reports contain concise file/symbol/dependency evidence and confidence-scored similarity findings, never full source files or automatic approval.
+
+New candidates enter `discovery/catalogue/reusable-component-catalogue.json` as `discovered`. Owner or Reviewer approval is required before Builder reuse. Builder must inspect the catalogue, prefer compatible approved components, request review for unapproved candidates, explain new implementations, avoid blind copying, and preserve licensing and attribution. See [Local Repository Discovery](docs/repository-discovery.md) for PowerShell examples, output contracts, exclusions, review lifecycle, and limitations. Extraction remains a later, separately approved workflow described by `prompts/reusable-component-extraction.md`.
 
 ## Approval gates
 
@@ -80,7 +85,8 @@ TestFlight execution is always deliberate and manual; its exact required approve
 - `evals/`: quality evaluation registry.
 - `manifests/`: app source-of-truth schema and example.
 - `schemas/`: versioned executable Phase 2 planning contracts.
-- `thoughtsnap_engineer/`: local planning CLI package.
+- `thoughtsnap_engineer/`: local planning and read-only discovery CLI package.
+- `discovery/`: generated local reports and combined catalogue (created by the discovery commands).
 - `examples/`: fictional product-brief input.
 - `workspaces/`: generated planning packs.
 - `templates/`: bootstrap guidance for apps, backends, and store copy.
