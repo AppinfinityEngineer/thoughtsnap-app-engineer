@@ -1,0 +1,40 @@
+# Free pilot: web on Render, durable PostgreSQL supplied by Neon.
+services:
+  - type: web
+    name: thoughtsnap-tendersignal
+    runtime: python
+    plan: free
+    region: frankfurt
+    rootDir: signal-foundry
+    buildCommand: pip install -r requirements.txt
+    startCommand: python scripts/start_hosted.py
+    healthCheckPath: /health
+    autoDeployTrigger: 'off'
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      - key: PUBLIC_BASE_URL
+        fromService:
+          name: thoughtsnap-tendersignal
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: EMAIL_PROVIDER
+        value: console
+      - key: SEND_ENABLED
+        value: 'false'
+      - key: CUSTOMER_DIGEST_SEND_ENABLED
+        value: 'false'
+      - key: SMTP_FROM_EMAIL
+        value: hello@thoughtsnaplabs.com
+      - key: SMTP_FROM_NAME
+        value: Thought Snap Labs | TenderSignal
+      - key: PYTHONUNBUFFERED
+        value: '1'

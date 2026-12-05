@@ -1,0 +1,44 @@
+name: TenderSignal daily refresh and digests
+on:
+  schedule:
+    - cron: '30 6 * * 1-5'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tendersignal-daily
+  cancel-in-progress: false
+jobs:
+  daily:
+    if: github.event_name == 'workflow_dispatch' || vars.TENDERSIGNAL_DAILY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: signal-foundry
+    env:
+      APP_ENV: production
+      DATABASE_URL: ${{ secrets.TENDERSIGNAL_DATABASE_URL }}
+      SECRET_KEY: ${{ secrets.TENDERSIGNAL_SECRET_KEY }}
+      ADMIN_PASSWORD: ${{ secrets.TENDERSIGNAL_ADMIN_PASSWORD }}
+      PUBLIC_BASE_URL: ${{ vars.TENDERSIGNAL_PUBLIC_BASE_URL }}
+      EMAIL_PROVIDER: ${{ vars.TENDERSIGNAL_EMAIL_PROVIDER || 'console' }}
+      SEND_ENABLED: ${{ vars.TENDERSIGNAL_SEND_ENABLED || 'false' }}
+      CUSTOMER_DIGEST_SEND_ENABLED: ${{ vars.TENDERSIGNAL_CUSTOMER_DIGEST_SEND_ENABLED || 'false' }}
+      SMTP_HOST: ${{ secrets.TENDERSIGNAL_SMTP_HOST }}
+      SMTP_PORT: ${{ vars.TENDERSIGNAL_SMTP_PORT || '587' }}
+      SMTP_USERNAME: ${{ secrets.TENDERSIGNAL_SMTP_USERNAME }}
+      SMTP_PASSWORD: ${{ secrets.TENDERSIGNAL_SMTP_PASSWORD }}
+      SMTP_FROM_EMAIL: hello@thoughtsnaplabs.com
+      SMTP_FROM_NAME: Thought Snap Labs | TenderSignal
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: signal-foundry/requirements*.txt
+      - name: Require durable shared PostgreSQL (never ephemeral SQLite)
+        run: python -c "import os; assert os.environ.get('DATABASE_URL', '').startswith(('postgresql://', 'postgresql+psycopg://', 'postgres://')), 'Set shared PostgreSQL DATABASE_URL secret before scheduling'"
+      - run: pip install -r requirements.txt
+      - run: python scripts/run_daily.py

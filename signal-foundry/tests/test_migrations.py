@@ -8,6 +8,29 @@ from sqlalchemy import inspect
 from app.database import make_engine
 
 
+def test_hosted_startup_refuses_ephemeral_sqlite(tmp_path):
+    root = Path(__file__).parent.parent
+    database_file = tmp_path / "must-not-create.db"
+    result = subprocess.run(
+        [sys.executable, "scripts/start_hosted.py"],
+        cwd=root,
+        env={
+            **os.environ,
+            "APP_ENV": "production",
+            "DATABASE_URL": f"sqlite:///{database_file}",
+            "SECRET_KEY": "test-secret-" * 5,
+            "ADMIN_PASSWORD": "test-password-long-enough",
+            "PUBLIC_BASE_URL": "https://example.com",
+        },
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode != 0
+    assert "Hosted startup requires a durable PostgreSQL" in result.stderr
+    assert not database_file.exists()
+
+
 def test_fresh_alembic_database_and_no_model_drift(tmp_path):
     root = Path(__file__).parent.parent
     database = f"sqlite:///{tmp_path / 'migrated.db'}"
