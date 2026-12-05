@@ -1,0 +1,13 @@
+{% extends 'admin/base.html' %}{% from 'admin/macros.html' import action %}{% block content %}
+<h1>Free-match request: {{ lead.company_name }}</h1>
+<p>{{ lead.email }} · {{ lead.areas_covered }} · {{ lead.service_categories|join(', ') or 'All cleaning' }} · {{ lead.contract_size|replace('_',' ') }}</p>
+<p class="badge">{{ lead.free_status }}</p>
+{{ action('create-trial','Create trial profile / refresh matches',csrf,{'id':lead.id}) }}
+{% if lead.customer %}<p><a href="/admin/customers/{{ lead.customer.id }}/edit">Edit matching preferences</a>. A trial profile does not enable recurring digests or take payment.</p>{% endif %}
+<h2>Preview matches ({{ matches|length }} of up to 3)</h2>
+{% if matches %}<pre class="email-preview">{{ message.text }}</pre>
+{{ action('approve-free','Approve free matches',csrf,{'id':lead.id,'fingerprint':fingerprint}) }}
+{{ action('send-free','Send approved free matches',csrf,{'id':lead.id}) }}
+<p>Sending requires the live provider test to pass and SEND_ENABLED=true. Changed or expired matches need a fresh approval.</p>
+{% else %}<p>No current opportunities qualify yet. We will not add weak matches to make three.</p>{% endif %}
+{% endblock %}

@@ -5,10 +5,13 @@ import sys
 
 import _bootstrap
 from alembic.config import Config
+from sqlalchemy import select
 
 from alembic import command
 from app.config import get_settings
 from app.database import SessionLocal
+from app.models import Opportunity
+from app.services.matching.engine import run_matching
 from app.services.seed import seed
 
 
@@ -23,6 +26,9 @@ def prepare_database() -> None:
     with SessionLocal() as db:
         # Idempotent vertical and reserved demo customer; no prospects or messages.
         seed(db, settings)
+        if db.scalar(select(Opportunity.id).limit(1)) is None:
+            if run_matching(db, settings).status != "SUCCESS":
+                raise RuntimeError("Initial canonical opportunity backfill failed; inspect Runs")
 
 
 if __name__ == "__main__":

@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     public_base_url: str = "http://127.0.0.1:8000"
     admin_notification_email: str = ""
     companies_house_api_key: str = ""
-    email_provider: Literal["console", "smtp"] = "console"
+    email_provider: Literal["console", "smtp", "graph"] = "console"
     send_enabled: bool = False
     customer_digest_send_enabled: bool = False
     smtp_host: str = ""
@@ -29,7 +29,13 @@ class Settings(BaseSettings):
     smtp_from_email: str = ""
     smtp_from_name: str = "Thought Snap Labs | TenderSignal"
     smtp_security: Literal["starttls", "ssl"] = "starttls"
-    outreach_max_per_run: int = Field(25, ge=1, le=100)
+    graph_tenant_id: str = ""
+    graph_client_id: str = ""
+    graph_client_secret: str = ""
+    outreach_test_email: str = ""
+    outreach_max_per_run: int = Field(20, ge=1, le=20)
+    min_outreach_days_to_deadline: int = Field(7, ge=1)
+    company_verification_cache_hours: int = Field(24, ge=1, le=168)
     outreach_delay_seconds: float = Field(15, ge=0)
     match_threshold: int = Field(75, ge=0, le=100)
     fts_lookback_days: int = Field(3, ge=1)
@@ -59,6 +65,17 @@ class Settings(BaseSettings):
         "hotmail.com",
         "outlook.com",
         "icloud.com",
+        "yahoo.co.uk",
+        "hotmail.co.uk",
+        "outlook.co.uk",
+        "live.com",
+        "live.co.uk",
+        "msn.com",
+        "aol.com",
+        "proton.me",
+        "protonmail.com",
+        "gmx.com",
+        "mail.com",
     ]
     score_weights: dict[str, int] = {
         "cpv": 75,

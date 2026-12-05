@@ -11,6 +11,8 @@ from app.database import utcnow
 from app.models import Campaign, JobRun, OutreachMessage, Prospect, Suppression
 from app.schemas import ProspectInput, normal_email
 from app.services.email.provider import Message, can_transmit, deliver
+from app.services.outreach.proof import evidence_hash, match_prospect, proof_email, prospect_score
+from app.services.procurement.canonical import equivalent_opportunity_ids, sync_opportunities
 
 SUBJECT = "3 cleaning contracts you may want to see"
 BODY = """Hi,
@@ -91,9 +93,13 @@ def eligible(db: Session, prospect: Prospect, settings: Settings) -> tuple[bool,
     ):
         return False, "Source and verification evidence required"
     prospect.email_type = classify_email(prospect.email, settings)
-    if prospect.email_type != "GENERIC" and not prospect.manual_approved:
-        return False, "Non-generic inbox requires manual approval"
-    return True, "Verified corporate prospect"
+    if prospect.email_type != "GENERIC":
+        return False, "REVIEW_REQUIRED: only generic corporate inboxes may receive this release"
+    if not prospect.manual_approved:
+        return False, "Manual prospect approval required"
+    if not prospect_score(db, prospect, prospect.matched_opportunity, settings):
+        return False, "No genuinely relevant current tender with sufficient time remaining"
+    return True, "ELIGIBLE: verified corporate prospect with a current matching tender"
 
 
 def manual_verify(
@@ -112,6 +118,8 @@ def manual_verify(
     prospect.corporate_status = "active"
     prospect.verification_status = "VERIFIED"
     prospect.manual_approved = True
+    prospect.verified_at = utcnow()
+    prospect.verified_company_number = prospect.company_number
     prospect.verification_evidence = (
         f"Manual admin verification at {utcnow().isoformat()}: {evidence.strip()}"
     )
@@ -126,13 +134,16 @@ def import_csv(db: Session, content: str, settings: Settings) -> tuple[int, int]
         "company_number",
         "website",
         "email",
-        "region",
+        "coverage_regions",
         "source_url",
-        "notes",
     }
-    if set(reader.fieldnames or []) != columns:
+    headers = set(reader.fieldnames or [])
+    legacy = {"company_name", "company_number", "website", "email", "region", "source_url", "notes"}
+    if headers != legacy and (
+        not columns.issubset(headers) or headers - columns - {"service_categories", "notes"}
+    ):
         raise ValueError(
-            "CSV headers must be: company_name,company_number,website,email,region,source_url,notes"
+            "CSV headers: company_name,company_number,website,email,coverage_regions,source_url,service_categories,notes. Separate regions/services with semicolons."
         )
     # Validate the entire input before persisting anything; do not overwrite prior verification.
     rows = [
@@ -158,36 +169,112 @@ def import_csv(db: Session, content: str, settings: Settings) -> tuple[int, int]
     return added, skipped
 
 
-def create_campaign(db: Session, name: str, settings: Settings) -> Campaign:
-    campaign = Campaign(name=name.strip()[:250] or "Initial cleaning outreach")
+def create_campaign(
+    db: Session, name: str, settings: Settings, template: str = "proof_first"
+) -> Campaign:
+    if template not in {"proof_first", "legacy"}:
+        raise ValueError("Unknown campaign template")
+    campaign = Campaign(name=name.strip()[:250] or "Initial cleaning outreach", template=template)
     db.add(campaign)
     db.flush()
-    for prospect in db.scalars(select(Prospect)).all():
-        allowed, reason = eligible(db, prospect, settings)
-        prospect.outreach_eligible = allowed
-        url = settings.public_base_url.rstrip("/") + "/unsubscribe/" + prospect.unsubscribe_token
-        db.add(
-            OutreachMessage(
-                prospect_id=prospect.id,
-                campaign_id=campaign.id,
-                subject=SUBJECT,
-                body=BODY + "\n\nUnsubscribe: " + url,
-                status="DRAFT"
-                if allowed
-                else "SUPPRESSED"
-                if reason == "SUPPRESSED"
-                else "BLOCKED",
-                error=None if allowed else reason,
-            )
-        )
-    db.commit()
+    refresh_campaign(db, campaign, settings)
     return campaign
 
 
+def message_copy(campaign, prospect, settings, notice=None):
+    notice = notice or prospect.matched_opportunity
+    url = settings.public_base_url.rstrip("/") + "/unsubscribe/" + prospect.unsubscribe_token
+    if campaign.template == "legacy":
+        return SUBJECT, BODY + "\n\nUnsubscribe: " + url
+    from app.services.matching.engine import Score
+
+    result = Score(prospect.match_score, prospect.match_reasons, True)
+    if not notice:
+        return (
+            "No qualifying live tender",
+            "Blocked: run prospect matching after confirming coverage and services.",
+        )
+    return proof_email(prospect.company_name, notice, result, url)
+
+
+def refresh_campaign(db: Session, campaign: Campaign, settings: Settings) -> None:
+    opportunities = sync_opportunities(db)
+    existing = {
+        m.prospect_id: m
+        for m in db.scalars(
+            select(OutreachMessage).where(OutreachMessage.campaign_id == campaign.id)
+        )
+    }
+    for prospect in db.scalars(select(Prospect)).all():
+        match_prospect(db, prospect, settings, opportunities)
+        allowed, reason = eligible(db, prospect, settings)
+        prospect.outreach_eligible = allowed
+        row = existing.get(prospect.id)
+        if row and row.status in {"SENT", "SENDING", "UNKNOWN", "FAILED", "SUPPRESSED"}:
+            continue
+        subject, body = message_copy(campaign, prospect, settings)
+        new_hash = evidence_hash(subject, body)
+        if row is None:
+            row = OutreachMessage(prospect=prospect, campaign_id=campaign.id)
+            db.add(row)
+        if row.evidence_fingerprint != new_hash or not allowed:
+            row.approved = False
+        row.subject, row.body, row.evidence_fingerprint = subject, body, new_hash
+        row.opportunity, row.match_score, row.match_reasons = (
+            prospect.matched_opportunity,
+            prospect.match_score,
+            prospect.match_reasons,
+        )
+        row.status = (
+            "APPROVED"
+            if row.approved and allowed
+            else "DRAFT"
+            if allowed
+            else "SUPPRESSED"
+            if reason == "SUPPRESSED"
+            else "BLOCKED"
+        )
+        row.error = None if allowed else reason
+    db.commit()
+
+
+def current_evidence(db, message, settings):
+    prior = db.scalar(
+        select(OutreachMessage.id).where(
+            OutreachMessage.prospect_id == message.prospect_id,
+            OutreachMessage.opportunity_id.in_(
+                equivalent_opportunity_ids(db, message.opportunity_id)
+            ),
+            OutreachMessage.id != message.id,
+            OutreachMessage.status.in_(["SENT", "SENDING", "UNKNOWN", "FAILED"]),
+        )
+    )
+    if prior:
+        return False
+    result = prospect_score(db, message.prospect, message.opportunity, settings)
+    if not result:
+        return False
+    campaign = db.get(Campaign, message.campaign_id)
+    url = (
+        settings.public_base_url.rstrip("/") + "/unsubscribe/" + message.prospect.unsubscribe_token
+    )
+    subject, body = (
+        proof_email(message.prospect.company_name, message.opportunity, result, url)
+        if campaign.template == "proof_first"
+        else (SUBJECT, BODY + "\n\nUnsubscribe: " + url)
+    )
+    return message.evidence_fingerprint == evidence_hash(subject, body)
+
+
 def approve(db: Session, message: OutreachMessage, settings: Settings) -> bool:
-    if message.status in {"SENT", "SENDING", "FAILED", "SUPPRESSED"}:
+    if message.status in {"SENT", "SENDING", "UNKNOWN", "FAILED", "SUPPRESSED"}:
         return False
     allowed, reason = eligible(db, message.prospect, settings)
+    if allowed and not current_evidence(db, message, settings):
+        allowed, reason = (
+            False,
+            "Tender or preferences changed; refresh candidates and review the new preview",
+        )
     message.approved = allowed
     message.status = (
         "APPROVED" if allowed else "SUPPRESSED" if reason == "SUPPRESSED" else "BLOCKED"
@@ -201,6 +288,29 @@ def send_campaign(db: Session, campaign_id: int, settings: Settings) -> JobRun:
     run = JobRun(job_name="outreach")
     db.add(run)
     db.commit()
+    transmitting = can_transmit(settings, "marketing")
+    if transmitting:
+        from app.services.email.readiness import test_passed
+
+        if not test_passed(db, settings):
+            run.status, run.error_message, run.finished_at = (
+                "BLOCKED",
+                "Production internal email test has not passed for this provider configuration",
+                utcnow(),
+            )
+            db.commit()
+            return run
+    # Serialize claims for this campaign. At most 20 attempts, including uncertain outcomes.
+    db.scalar(select(Campaign).where(Campaign.id == campaign_id).with_for_update())
+    attempted = len(
+        db.scalars(
+            select(OutreachMessage.id).where(
+                OutreachMessage.campaign_id == campaign_id,
+                OutreachMessage.status.in_(["SENT", "SENDING", "UNKNOWN", "FAILED"]),
+            )
+        ).all()
+    )
+    limit = max(0, min(20, settings.outreach_max_per_run, 20 - attempted))
     ids = db.scalars(
         select(OutreachMessage.id)
         .where(
@@ -209,8 +319,37 @@ def send_campaign(db: Session, campaign_id: int, settings: Settings) -> JobRun:
             OutreachMessage.approved.is_(True),
         )
         .order_by(OutreachMessage.id)
-        .limit(settings.outreach_max_per_run)
+        .limit(limit)
     ).all()
+    try:
+        if transmitting and ids:
+            db.execute(
+                update(OutreachMessage)
+                .where(OutreachMessage.id.in_(ids), OutreachMessage.status == "APPROVED")
+                .values(status="SENDING")
+            )
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        for message_id in ids:
+            duplicate = db.get(OutreachMessage, message_id)
+            if (
+                duplicate
+                and duplicate.status == "APPROVED"
+                and not current_evidence(db, duplicate, settings)
+            ):
+                duplicate.status, duplicate.approved, duplicate.error = (
+                    "BLOCKED",
+                    False,
+                    "Recipient/opportunity already claimed or evidence changed; reconcile before further outreach",
+                )
+        run.status, run.error_message, run.finished_at = (
+            "BLOCKED",
+            "A recipient/opportunity has already been claimed by another campaign; reconcile existing attempts",
+            utcnow(),
+        )
+        db.commit()
+        return run
     failed = 0
     for index, message_id in enumerate(ids):
         if index and can_transmit(settings, "marketing"):
@@ -219,6 +358,8 @@ def send_campaign(db: Session, campaign_id: int, settings: Settings) -> JobRun:
         row = db.get(OutreachMessage, message_id)
         run.records_seen += 1
         allowed, reason = eligible(db, row.prospect, settings)
+        if allowed and not current_evidence(db, row, settings):
+            allowed, reason = False, "Tender or preferences changed; refresh and reapprove"
         if not allowed:
             row.status, row.approved, row.error = (
                 "SUPPRESSED" if reason == "SUPPRESSED" else "BLOCKED",
@@ -231,24 +372,15 @@ def send_campaign(db: Session, campaign_id: int, settings: Settings) -> JobRun:
             settings.public_base_url.rstrip("/") + "/unsubscribe/" + row.prospect.unsubscribe_token
         )
         message = Message(row.prospect.email, row.subject, row.body, unsubscribe_url=url)
-        transmitting = can_transmit(settings, "marketing")
-        if transmitting:
-            claimed = db.execute(
-                update(OutreachMessage)
-                .where(
-                    OutreachMessage.id == row.id,
-                    OutreachMessage.status == "APPROVED",
-                    OutreachMessage.approved.is_(True),
-                )
-                .values(status="SENDING")
-            )
-            db.commit()
-            if not claimed.rowcount:
-                continue
         try:
             # Read suppression again after the durable claim, immediately before provider handoff.
             db.expire_all()
             allowed, reason = eligible(db, row.prospect, settings)
+            if allowed and not current_evidence(db, row, settings):
+                allowed, reason = (
+                    False,
+                    "Tender or preferences changed immediately before transmission",
+                )
             if not allowed:
                 row.status, row.approved, row.error = (
                     "SUPPRESSED" if reason == "SUPPRESSED" else "BLOCKED",
@@ -267,7 +399,7 @@ def send_campaign(db: Session, campaign_id: int, settings: Settings) -> JobRun:
                 else:
                     row.status, row.previewed_at = "APPROVED", utcnow()
         except Exception as exc:
-            row.status, row.error = "FAILED", type(exc).__name__
+            row.status, row.error = "UNKNOWN" if transmitting else "FAILED", type(exc).__name__
             failed += 1
         db.commit()
     run.status = "PARTIAL" if failed else "SUCCESS"
@@ -277,3 +409,18 @@ def send_campaign(db: Session, campaign_id: int, settings: Settings) -> JobRun:
     run.finished_at = utcnow()
     db.commit()
     return run
+
+
+def campaign_summary(db, campaign_id, settings):
+    rows = db.scalars(
+        select(OutreachMessage).where(OutreachMessage.campaign_id == campaign_id)
+    ).all()
+    return {
+        "Candidates": len(rows),
+        "Eligible": sum(eligible(db, r.prospect, settings)[0] for r in rows),
+        "Approved": sum(r.approved and r.status == "APPROVED" for r in rows),
+        "Sent": sum(r.status == "SENT" for r in rows),
+        "Failed": sum(r.status in {"FAILED", "UNKNOWN"} for r in rows),
+        "Blocked": sum(r.status == "BLOCKED" for r in rows),
+        "Suppressed": sum(r.status == "SUPPRESSED" for r in rows),
+    }

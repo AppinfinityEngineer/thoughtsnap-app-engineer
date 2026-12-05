@@ -1,0 +1,283 @@
+[
+  {
+    "source": "fts",
+    "release": {
+      "ocid": "ocds-h6vhtk-07c977",
+      "buyerID": [],
+      "id": "114304-2026",
+      "tag": [
+        "tender"
+      ],
+      "date": "2026-12-02T16:06:05Z",
+      "initiationType": "tender",
+      "parties": [
+        {
+          "name": "Twyford C of E Academies Trust ",
+          "id": "GB-PPON-PNHX-3165-MCPJ",
+          "identifier": {
+            "scheme": "GB-PPON",
+            "id": "PNHX-3165-MCPJ"
+          },
+          "address": {
+            "streetAddress": "c/o Twyford C of E High School",
+            "locality": "Acton",
+            "postalCode": "W3 9PP",
+            "country": "GB",
+            "countryName": "United Kingdom",
+            "region": "UKI73"
+          },
+          "roles": [
+            "buyer"
+          ],
+          "details": {
+            "classifications": [
+              {
+                "scheme": "UK_CA_TYPE",
+                "id": "publicUndertaking",
+                "description": "Public undertaking"
+              }
+            ]
+          }
+        }
+      ],
+      "buyer": {
+        "id": "GB-PPON-PNHX-3165-MCPJ",
+        "name": "Twyford C of E Academies Trust"
+      },
+      "tender": {
+        "id": "CA18772",
+        "legalBasis": {
+          "id": "2023/54",
+          "scheme": "UKPGA",
+          "uri": "https://www.legislation.gov.uk/ukpga/2023/54/contents"
+        },
+        "title": "Building Cleaning contract for Twyford church of England Academies Trust ",
+        "description": "Tender for new contract at all 4 of the Trust schools - \nTwyford C of E High School\nWilliam Perkin C of E High School\nAda Lovelace C of E High School\nEaling Fields High School\nAll schools in the Ealing / Acton area of London",
+        "status": "active",
+        "items": [
+          {
+            "id": "1",
+            "additionalClassifications": [
+              {
+                "scheme": "CPV",
+                "id": "90911200",
+                "description": "Building-cleaning services"
+              }
+            ],
+            "deliveryAddresses": [
+              {
+                "region": "UK",
+                "country": "GB",
+                "countryName": "United Kingdom"
+              }
+            ],
+            "relatedLot": "1"
+          }
+        ],
+        "value": {
+          "amountGross": 1080000.0,
+          "amount": 900000.0,
+          "currency": "GBP"
+        },
+        "procurementMethod": "open",
+        "procurementMethodDetails": "Competitive flexible procedure",
+        "procedure": {
+          "features": "Stage 1: Advertisement\nStage 2: ITT\nStage 3: Standstill\nStage 4: Award"
+        },
+        "mainProcurementCategory": "services",
+        "aboveThreshold": true,
+        "submissionMethodDetails": "To access this opportunity, log in to https://suppliers.multiquote.com and view the opportunity. If you are not registered with MultiQuote, please visit https://suppliers.multiquote.com, complete the registration form on the log in page and quote the title and reference of the notice in your registration.",
+        "submissionTerms": {
+          "electronicSubmissionPolicy": "allowed",
+          "languages": [
+            "en"
+          ]
+        },
+        "tenderPeriod": {
+          "endDate": "2026-12-28T12:00:00Z"
+        },
+        "enquiryPeriod": {
+          "endDate": "2026-12-23T12:00:00Z"
+        },
+        "awardPeriod": {
+          "endDate": "2027-06-01T23:59:59+01:00"
+        },
+        "lots": [
+          {
+            "id": "1",
+            "status": "active",
+            "value": {
+              "amountGross": 1080000.0,
+              "amount": 900000.0,
+              "currency": "GBP"
+            },
+            "awardCriteria": {
+              "criteria": [
+                {
+                  "type": "quality",
+                  "name": "Quality",
+                  "description": "Quality",
+                  "numbers": [
+                    {
+                      "number": 65.0,
+                      "weight": "percentageExact"
+                    }
+                  ]
+                },
+                {
+                  "type": "price",
+                  "name": "Price",
+                  "description": "Price",
+                  "numbers": [
+                    {
+                      "number": 35.0,
+                      "weight": "percentageExact"
+                    }
+                  ]
+                }
+              ]
+            },
+            "suitability": {
+              "sme": true,
+              "vcse": true
+            },
+            "contractPeriod": {
+              "startDate": "2027-06-01T00:00:00+01:00",
+              "endDate": "2030-05-31T23:59:59+01:00",
+              "maxExtentDate": "2032-05-31T23:59:59+01:00"
+            },
+            "hasRenewal": true,
+            "renewal": {
+              "description": "Extensions allowed: Yes (2 x 12 months)"
+            },
+            "description": null
+          }
+        ],
+        "documents": [
+          {
+            "id": "conflictOfInterest",
+            "documentType": "conflictOfInterest",
+            "description": "Not published"
+          },
+          {
+            "id": "114304-2026",
+            "documentType": "tenderNotice",
+            "noticeType": "UK4",
+            "description": "Tender notice on Find a Tender",
+            "url": "https://www.find-tender.service.gov.uk/Notice/114304-2026",
+            "datePublished": "2026-12-02T16:06:05Z",
+            "format": "text/html"
+          }
+        ]
+      },
+      "language": "en"
+    }
+  },
+  {
+    "source": "cf",
+    "release": {
+      "ocid": "ocds-b5fd17-32fdae5b-865d-45bb-85af-09dad59827d5",
+      "id": "f166d3f4-735c-4de2-b53a-dcb6a0f838ff-923228",
+      "language": "en",
+      "date": "2026-12-02T16:03:13Z",
+      "tag": [
+        "tender"
+      ],
+      "initiationType": "tender",
+      "tender": {
+        "id": "1d937dcc-f0cc-43c3-94ab-f1156f0f8270",
+        "title": "CA18772 - Building Cleaning contract for Twyford church of England Academies Trust",
+        "description": "Tender for new contract at all 4 of the Trust schools - \r\nTwyford C of E High School\r\nWilliam Perkin C of E High School\r\nAda Lovelace C of E High School\r\nEaling Fields High School\r\nAll schools in the Ealing / Acton area of London\r\n\r\nTo access this competition: \r\n\r\nRegistered:\r\nLogin to https://suppliers.multiquote.com and view the opportunity CA18772.\r\n\r\nNot registered:\r\nVisit https://suppliers.multiquote.com then register and quote CA18772 as the reason for registration. \r\n\r\n Any queries please contact MultiQuote on 020 3920 8054.",
+        "datePublished": "2026-12-02T16:03:13Z",
+        "status": "active",
+        "classification": {
+          "scheme": "CPV",
+          "id": "90911200",
+          "description": "Building-cleaning services"
+        },
+        "items": [
+          {
+            "id": "1",
+            "deliveryAddresses": [
+              {
+                "postalCode": "W3 9PP"
+              },
+              {
+                "countryName": "British Oversea Territories"
+              },
+              {
+                "countryName": "Channel Islands"
+              },
+              {
+                "countryName": "Europe"
+              },
+              {
+                "countryName": "Isle of Man"
+              },
+              {
+                "countryName": "Rest of the World"
+              },
+              {
+                "countryName": "United Kingdom"
+              }
+            ]
+          }
+        ],
+        "value": {
+          "amount": 900000,
+          "currency": "GBP"
+        },
+        "procurementMethod": "open",
+        "procurementMethodDetails": "Open procedure",
+        "tenderPeriod": {
+          "endDate": "2026-12-28T12:00:00Z"
+        },
+        "contractPeriod": {
+          "startDate": "2027-06-01T00:00:00+01:00",
+          "endDate": "2030-05-31T23:59:59+01:00"
+        },
+        "suitability": {
+          "sme": true,
+          "vcse": false
+        },
+        "mainProcurementCategory": "services",
+        "documents": [
+          {
+            "id": "1",
+            "documentType": "tenderNotice",
+            "description": "Opportunity notice on Contracts Finder",
+            "url": "https://www.contractsfinder.service.gov.uk/Notice/f166d3f4-735c-4de2-b53a-dcb6a0f838ff",
+            "datePublished": "2026-12-02T16:03:13Z",
+            "format": "text/html",
+            "language": "en"
+          }
+        ]
+      },
+      "parties": [
+        {
+          "id": "GB-CFS-213312",
+          "name": "Twyford C of E Academies Trust",
+          "identifier": {
+            "legalName": "Twyford C of E Academies Trust"
+          },
+          "address": {
+            "streetAddress": "c/o Twyford C of E High School",
+            "locality": "Acton",
+            "postalCode": "W3 9PP",
+            "countryName": "England"
+          },
+          "details": {
+            "url": "https://suppliers.multiquote.com"
+          },
+          "roles": [
+            "buyer"
+          ]
+        }
+      ],
+      "buyer": {
+        "id": "GB-CFS-213312",
+        "name": "Twyford C of E Academies Trust"
+      }
+    }
+  }
+]
