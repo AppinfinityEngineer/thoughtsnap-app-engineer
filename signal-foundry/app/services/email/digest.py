@@ -10,7 +10,19 @@ from sqlalchemy.orm import Session
 
 from app.config import ROOT, Settings
 from app.database import utcnow
-from app.models import Customer, CustomerDelivery, JobRun, Match, Tender, Vertical
+from app.models import (
+    Customer,
+    CustomerDelivery,
+    JobRun,
+    LegacyCustomerDelivery,
+    Match,
+    Opportunity,
+    OpportunityIdentity,
+    OutreachMessage,
+    Prospect,
+    Tender,
+    Vertical,
+)
 from app.services.email.provider import Message, can_transmit, deliver
 from app.services.matching.engine import latest_tenders, score_tender
 
@@ -30,8 +42,13 @@ def duplicate_fingerprint(tender: Tender) -> str:
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
-def digest_matches(db: Session, customer: Customer, settings: Settings) -> list[Match]:
-    if not customer.active or not customer.digest_enabled:
+def digest_matches(
+    db: Session, customer: Customer, settings: Settings, *, trial: bool = False
+) -> list[Match]:
+    if not customer.active or (
+        not trial
+        and (not customer.digest_enabled or customer.trial or customer.digest_frequency == "off")
+    ):
         return []
     vertical = db.get(Vertical, customer.vertical)
     if not vertical:
@@ -44,18 +61,53 @@ def digest_matches(db: Session, customer: Customer, settings: Settings) -> list[
             )
         )
     )
-    delivered_tenders = db.scalars(
-        select(Tender)
-        .join(Match, Match.tender_id == Tender.id)
-        .join(CustomerDelivery, CustomerDelivery.match_id == Match.id)
-        .where(CustomerDelivery.customer_id == customer.id)
-    ).all()
-    fingerprints = {duplicate_fingerprint(tender) for tender in delivered_tenders}
+    # Preserve all pre-canonical delivery claims, including uncertain attempts.
+    claimed.update(
+        db.scalars(
+            select(LegacyCustomerDelivery.opportunity_key).where(
+                LegacyCustomerDelivery.customer_id == customer.id
+            )
+        )
+    )
+    aliases = db.scalars(select(OpportunityIdentity)).all()
+    claimed_ids = {
+        a.opportunity_id
+        for a in aliases
+        if a.key in {"canonical:" + old for old in claimed}
+        or any(
+            a.key.startswith("source:" + old + ":")
+            for old in claimed
+            if not old.startswith("source:")
+        )
+    }
+    cold_claims = set(
+        db.scalars(
+            select(OutreachMessage.opportunity_id)
+            .join(Prospect)
+            .where(
+                Prospect.email == customer.email,
+                OutreachMessage.opportunity_id.is_not(None),
+                OutreachMessage.status.in_(["SENT", "SENDING", "UNKNOWN", "FAILED"]),
+            )
+        )
+    )
+    claimed_ids.update(cold_claims)
+    cold_keys = {
+        "canonical:" + key
+        for key in db.scalars(
+            select(Opportunity.canonical_key).where(Opportunity.id.in_(cold_claims))
+        )
+    }
+    claimed_ids.update(a.opportunity_id for a in aliases if a.key in cold_keys)
     candidates: list[Match] = []
     for match in db.scalars(select(Match).where(Match.customer_id == customer.id)):
-        if match.tender_id not in latest_ids or match.tender.opportunity_key in claimed:
+        if (
+            match.opportunity_id not in latest_ids
+            or match.notice.opportunity_key in claimed
+            or match.opportunity_id in claimed_ids
+        ):
             continue
-        result = score_tender(match.tender, customer, vertical, settings)
+        result = score_tender(match.notice, customer, vertical, settings)
         match.score, match.match_reasons, match.actionable = (
             result.score,
             result.reasons,
@@ -63,17 +115,14 @@ def digest_matches(db: Session, customer: Customer, settings: Settings) -> list[
         )
         if result.actionable and result.score >= customer.minimum_match_score:
             candidates.append(match)
-    unique: list[Match] = []
-    for match in sorted(candidates, key=lambda m: (-m.score, m.tender.deadline_at or datetime.max)):
-        fingerprint = duplicate_fingerprint(match.tender)
-        if fingerprint not in fingerprints:
-            unique.append(match)
-            fingerprints.add(fingerprint)
-    return unique[: settings.digest_max_items]
+    limit = max(0, 3 - len(cold_claims)) if trial else settings.digest_max_items
+    return sorted(candidates, key=lambda m: (-m.score, m.notice.deadline_at or datetime.max))[
+        :limit
+    ]
 
 
 def render_digest(customer: Customer, matches: list[Match]) -> Message:
-    subject = f"TenderSignal found {len(matches)} {'opportunity' if len(matches) == 1 else 'opportunities'} for you"
+    subject = f"TenderSignal found {len(matches)} {'opportunity' if len(matches) == 1 else 'opportunities'} for {customer.company_name}"
     context = {"customer": customer, "matches": matches, "subject": subject}
     return Message(
         customer.email,
@@ -83,18 +132,21 @@ def render_digest(customer: Customer, matches: list[Match]) -> Message:
     )
 
 
-def send_customer_digest(db: Session, customer: Customer, settings: Settings) -> bool:
-    matches = digest_matches(db, customer, settings)
+def send_customer_digest(
+    db: Session, customer: Customer, settings: Settings, *, selected: list[Match] | None = None
+) -> bool:
+    matches = selected if selected is not None else digest_matches(db, customer, settings)
     if not matches:
         return False
     message = render_digest(customer, matches)
-    if not can_transmit(settings, "customer"):
-        deliver(message, settings, "customer")
+    kind = "trial" if selected is not None else "customer"
+    if not can_transmit(settings, kind):
+        deliver(message, settings, kind)
         db.commit()
         return False
     deliveries = [
         CustomerDelivery(
-            customer_id=customer.id, match_id=m.id, opportunity_key=m.tender.opportunity_key
+            customer_id=customer.id, match_id=m.id, opportunity_key=m.notice.opportunity_key
         )
         for m in matches
     ]
@@ -105,7 +157,7 @@ def send_customer_digest(db: Session, customer: Customer, settings: Settings) ->
         db.rollback()
         return False
     try:
-        receipt = deliver(message, settings, "customer")
+        receipt = deliver(message, settings, kind)
         for row in deliveries:
             if receipt.transmitted:
                 row.status, row.sent_at, row.provider_message_id = (
@@ -134,7 +186,12 @@ def daily_digests(db: Session, settings: Settings) -> JobRun:
     for customer in db.scalars(
         select(Customer).where(Customer.active.is_(True), Customer.digest_enabled.is_(True))
     ).all():
-        if local_now.hour < customer.digest_hour:
+        if (
+            local_now.hour < customer.digest_hour
+            or customer.trial
+            or customer.digest_frequency == "off"
+            or (customer.digest_frequency == "weekly" and local_now.weekday() != 0)
+        ):
             continue
         customers_seen += 1
         try:

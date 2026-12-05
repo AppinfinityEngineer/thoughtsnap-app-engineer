@@ -1,3 +1,5 @@
+For the current production-hardening release and first-batch activation, follow [OUTREACH.md](OUTREACH.md).
+
 # SignalFoundry / TenderSignal
 
 ## WHAT THIS IS
@@ -23,7 +25,7 @@ Researched CSV → Prospect → corporate verification → Campaign preview
 
 - `app/services/procurement/`: independent source fetching, bounded pagination, defensive normalization, and ingestion.
 - `app/services/matching/`: weighted scoring and latest-procurement lifecycle checks.
-- `app/services/email/`: text/HTML digests, delivery claims, console/SMTP providers.
+- `app/services/email/`: text/HTML digests, delivery claims, console/SMTP/Microsoft Graph providers and production test gate.
 - `app/services/outreach/`: CSV import, eligibility, approval, suppression, campaign sends.
 - `app/services/companies_house/`: authenticated company profiles and rate-limit cooldown.
 - `app/routers/`, `app/templates/`, `app/static/`: public pages and session-protected admin.
@@ -92,14 +94,17 @@ Use `.env` locally; use environment variables or a secret manager when deploying
 | `PUBLIC_BASE_URL` | `http://127.0.0.1:8000`; used in unsubscribe links; set the real HTTPS origin before live outreach |
 | `ADMIN_NOTIFICATION_EMAIL` | Optional inbox notified when a new lead is stored |
 | `COMPANIES_HOUSE_API_KEY` | Optional; absent credentials leave prospects in `REVIEW_REQUIRED` |
-| `EMAIL_PROVIDER` | `console` or `smtp` |
-| `SEND_ENABLED` | `false`; master switch controlling all actual transmission |
+| `EMAIL_PROVIDER` | `console`, `smtp` or `graph` |
+| `SEND_ENABLED` | `false`; master switch for customer/prospect transmission; the explicit internal test is separate |
 | `CUSTOMER_DIGEST_SEND_ENABLED` | `false`; additional switch for customer digests |
 | `SMTP_HOST`, `SMTP_PORT` | Server and port, default port `587` |
 | `SMTP_USERNAME`, `SMTP_PASSWORD` | SMTP credentials |
 | `SMTP_FROM_EMAIL`, `SMTP_FROM_NAME` | Verified sending address; name defaults to `Thought Snap Labs \| TenderSignal` |
 | `SMTP_SECURITY` | `starttls` or `ssl`; encrypted transport required |
-| `OUTREACH_MAX_PER_RUN` | `25`, hard bound per manual campaign run |
+| `OUTREACH_MAX_PER_RUN` | `20`, hard bound per manual run and initial campaign |
+| `MIN_OUTREACH_DAYS_TO_DEADLINE` | `7`; minimum time remaining for cold outreach |
+| `OUTREACH_TEST_EMAIL` | Internal test recipient; falls back to `SMTP_FROM_EMAIL` |
+| `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET` | Microsoft Graph application credentials for the existing Microsoft 365 sender |
 | `OUTREACH_DELAY_SECONDS` | `15`, between live outreach attempts |
 | `MATCH_THRESHOLD` | `75`, initial customer threshold; editable per customer |
 | `FTS_LOOKBACK_DAYS`, `CF_LOOKBACK_DAYS` | `3`; overlap protects against missed/repeated releases; increase after downtime |
@@ -179,7 +184,7 @@ python -m app.jobs.daily_digest
 
 The example customer is processed at or after 06:00 Europe/London. Dry runs print the full email without marking opportunities delivered. The admin preview is read-only and does not send anything.
 
-Delivery is deduplicated per customer/procurement even if a new release arrives. A conservative cross-source check also coalesces equal normalized title, buyer, value and deadline (including common leading notice codes). It is not a fuzzy entity-resolution system; substantially different publisher wording may still need human review.
+Delivery is deduplicated per customer/procurement even if a new release arrives. Canonical opportunities link source/OCID histories and explicit buyer/procurement references, with a conservative cross-source fingerprint fallback; distinct lots remain separate. Historical delivery claims remain effective. It is not a fuzzy entity-resolution system; substantially different publisher wording may still need human review.
 
 Unique delivery claims are committed **before** SMTP handoff. SMTP cannot guarantee exactly-once delivery after a crash or timeout; uncertain `SENDING`/`FAILED` records are intentionally held and never automatically retried. Reconcile them against your provider logs before a deliberate database correction. This favours avoiding duplicate mail over silent retries.
 
@@ -192,18 +197,18 @@ python scripts/import_prospects.py data/sample_prospects.csv
 Or **Prospects → Add or import prospects**. Required UTF-8 CSV header:
 
 ```csv
-company_name,company_number,website,email,region,source_url,notes
+company_name,company_number,website,email,coverage_regions,source_url,service_categories,notes
 ```
 
 Keep company numbers as text (including leading zeros). The importer validates every row before writing, normalizes email case, skips existing addresses, requires a research source URL and never approves or sends. Maximum 5,000 rows per import / 2 MB web upload. No real prospect data is committed.
 
 **Verify with Companies House** uses [official HTTP Basic authentication](https://developer.company-information.service.gov.uk/authentication) and the [company profile endpoint](https://developer-specs.company-information.service.gov.uk/companies-house-public-data-api/reference/company-profile/company-profile). Active supported corporate types with matching legal names are verified; mismatched names or unavailable credentials require review. Unincorporated or inactive entities are not approved. Rate-limit cooldown is respected; run one verification worker in this MVP.
 
-Manual verification requires a permitted corporate type and recorded evidence of active legal status and the business inbox. Named/personal-provider addresses require explicit independent approval. An administrator cannot override rejected or known unincorporated prospects through the approval form. This is configurable conservative software, not a legal-advice engine; verify applicable rules and your evidence before outreach.
+Manual verification requires a permitted corporate type and recorded evidence of active legal status and the business inbox. Named and personal-provider addresses are blocked in this release. Registry verification does not grant manual approval. An administrator cannot override rejected or known unincorporated prospects through the approval form.
 
 ## ENABLE EMAIL
 
-First configure your verified sender and monitor replies. Set an externally reachable `PUBLIC_BASE_URL` so unsubscribes work. Configure the privacy contact and actual processors in the privacy page before public deployment.
+For the existing Railway service, follow the Microsoft Graph setup and mandatory internal test in [OUTREACH.md](OUTREACH.md). SMTP below is only for hosts that allow it. Configure your verified sender and externally reachable `PUBLIC_BASE_URL`, and monitor replies.
 
 ```dotenv
 EMAIL_PROVIDER=smtp
@@ -215,8 +220,8 @@ SMTP_PASSWORD=your-smtp-password
 SMTP_FROM_EMAIL=your-verified-address
 SMTP_FROM_NAME=Thought Snap Labs | TenderSignal
 PUBLIC_BASE_URL=https://your-real-domain
-SEND_ENABLED=true
-CUSTOMER_DIGEST_SEND_ENABLED=true
+SEND_ENABLED=false
+CUSTOMER_DIGEST_SEND_ENABLED=false
 ```
 
 These are placeholders, not credentials. Set `CUSTOMER_DIGEST_SEND_ENABLED=false` if only manual outreach should be enabled. SMTP acceptance is recorded as SENT; it is not a claim of inbox delivery. Enter bounce/complaint/replied-no suppressions manually; this MVP does not receive provider webhooks. Console rendering can contain contact details, so protect local logs. Marketing and customer delivery tables are separate; disable a customer's digest in Customers to stop the requested service.
@@ -226,14 +231,14 @@ These are placeholders, not credentials. Set `CUSTOMER_DIGEST_SEND_ENABLED=false
 1. Keep `SEND_ENABLED=false` for your first walkthrough.
 2. Import researched corporate prospects with their evidence URLs.
 3. Verify through Companies House, or independently verify a corporate body using **Independent corporate approval** and record evidence. Do not approve sole traders or uncertain corporate status.
-4. **Campaigns → Create and preview candidates**. The subject/body use the brief's approved copy verbatim, with one unsubscribe link beneath it.
+4. **Campaigns → Create and preview candidates**. The default proof-first copy contains one relevant real tender and an unsubscribe link; the original introductory template is secondary.
 5. Review each candidate and choose **Approve this message**. Blocked candidates stay blocked until eligibility is resolved.
 6. Click **Render approved outreach (dry run)**. Messages print to the server console, remain APPROVED, and are not transmitted.
-7. When ready, configure the real sender/HTTPS origin, enable `SEND_ENABLED`, restart, and create/review a new campaign so its stored unsubscribe links use the production origin. Click **Send approved outreach** to send only explicitly approved messages.
+7. Configure the provider and HTTPS origin, then run the explicit internal test from the campaign. It must record `TEST_SEND_PASS` before enabling `SEND_ENABLED`. Deploy the variable change, refresh/review the campaign, and click **Send approved outreach**. No prospect receives a message until these gates pass.
 
 Each attempt checks eligibility and permanent suppression immediately before provider handoff. No force-send bypass exists. GET or one-click POST to `/unsubscribe/{random-token}` suppresses immediately and requires no login; link scanners can therefore unsubscribe a recipient, which is the conservative behaviour requested. In-flight SMTP handoffs cannot be recalled. Replies saying “no” go into **Suppression → REPLIED_NO**.
 
-Maximum 25 messages/run, 15 seconds between live attempts. SENT, SENDING, FAILED and SUPPRESSED messages cannot be re-approved through the UI. Imported records never trigger automated campaigns.
+Maximum 20 attempts/run and initial campaign, 15 seconds between live attempts. SENT, SENDING, UNKNOWN, FAILED and SUPPRESSED messages cannot be re-approved through the UI. Imported records never trigger automated campaigns.
 
 ## RUN TESTS
 
@@ -260,7 +265,7 @@ Create the Blueprint from the pushed root `render.yaml`, supply the Neon connect
 
 After deployment, open `/admin` with username `admin`. Read the generated `ADMIN_PASSWORD` privately on the service's Environment page. The hosted password differs from the local `.env` password. Verify `/health`, login, a fresh tender ingestion, matching and persistence after a restart before inviting pilot users.
 
-`hello@thoughtsnaplabs.com` remains the Thought Snap Labs sender. Railway Free/Trial and Render Free block SMTP, so the existing SMTP provider cannot send from either web service. The mailbox uses Microsoft 365; a Microsoft Graph provider and mailbox authorization still need implementing before enabling email on these hosts. See [Railway outbound networking](https://docs.railway.com/networking/outbound-networking). Sending remains disabled. No mailbox password or application credential is included in this repository.
+`hello@thoughtsnaplabs.com` remains the Thought Snap Labs sender. Railway Free/Trial and Render Free block SMTP, so the existing SMTP provider cannot send from either web service. The mailbox uses Microsoft 365. The HTTPS Microsoft Graph provider is implemented; mailbox credentials and authorization must be configured, and the production internal test must pass before enabling outreach. See [the production pilot guide](OUTREACH.md). See [Railway outbound networking](https://docs.railway.com/networking/outbound-networking). Sending remains disabled. No mailbox password or application credential is included in this repository.
 
 Docker:
 

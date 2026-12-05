@@ -8,8 +8,6 @@ from app.models import OutreachMessage, Prospect
 from app.services.companies_house.verification import verify
 from app.services.email.provider import Message, Receipt, deliver
 from app.services.outreach.service import (
-    BODY,
-    SUBJECT,
     approve,
     classify_email,
     create_campaign,
@@ -73,7 +71,7 @@ def test_generic_recognition(settings, address, kind):
     assert classify_email(address, settings) == kind
 
 
-def test_named_requires_explicit_manual_verification(db, prospect, settings):
+def test_named_remains_blocked_even_after_manual_verification(db, prospect, settings):
     prospect.email = "rich@example.com"
     assert not eligible(db, prospect, settings)[0]
     manual_verify(
@@ -83,7 +81,7 @@ def test_named_requires_explicit_manual_verification(db, prospect, settings):
         "Independently checked corporate status and authorised named business inbox",
         settings,
     )
-    assert eligible(db, prospect, settings)[0]
+    assert not eligible(db, prospect, settings)[0]
 
 
 def test_unverified_manual_corporate_path(db, prospect, settings):
@@ -124,7 +122,7 @@ def test_send_disabled_never_calls_smtp(db, prospect, settings, capsys):
     assert row.status == "APPROVED" and row.sent_at is None and row.previewed_at
     assert run.emails_sent == 0
     rendered = capsys.readouterr().out
-    assert SUBJECT in rendered and BODY in rendered and "/unsubscribe/" in rendered
+    assert "Official notice:" in rendered and "Value:" in rendered and "/unsubscribe/" in rendered
 
 
 def test_sample_domains_can_never_transmit(settings):
@@ -151,9 +149,12 @@ def test_no_repeat_outreach_and_run_cap(db, prospect, settings):
     campaign, row = message(db, prospect, settings)
     approve(db, row, settings)
     settings.send_enabled, settings.email_provider = True, "smtp"
-    with patch(
-        "app.services.outreach.service.deliver", return_value=Receipt(True, "provider-1")
-    ) as sender:
+    with (
+        patch(
+            "app.services.outreach.service.deliver", return_value=Receipt(True, "provider-1")
+        ) as sender,
+        patch("app.services.email.readiness.test_passed", return_value=True),
+    ):
         send_campaign(db, campaign.id, settings)
         send_campaign(db, campaign.id, settings)
     assert sender.call_count == 1 and row.status == "SENT"
@@ -169,12 +170,14 @@ def test_import_normalises_and_does_not_approve(db, settings):
 
 
 def test_no_credentials_requires_review(db, prospect, settings):
+    prospect.verified_at = None
     verify(db, prospect, settings)
     assert prospect.verification_status == "REVIEW_REQUIRED"
     assert not prospect.outreach_eligible
 
 
 def test_companies_house_basic_auth_and_profile(db, prospect, settings, monkeypatch):
+    prospect.verified_at = None
     settings.companies_house_api_key = "fictional-key"
     monkeypatch.setattr("app.services.companies_house.verification._next_request", 0)
 
@@ -192,10 +195,12 @@ def test_companies_house_basic_auth_and_profile(db, prospect, settings, monkeypa
 
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
         verify(db, prospect, settings, client)
-    assert prospect.verification_status == "VERIFIED" and prospect.outreach_eligible
+    assert prospect.verification_status == "VERIFIED" and not prospect.manual_approved
+    assert not prospect.outreach_eligible  # Registry verification never approves outreach.
 
 
 def test_companies_house_rate_limit_and_mismatched_name(db, prospect, settings, monkeypatch):
+    prospect.verified_at = None
     settings.companies_house_api_key = "fictional-key"
     monkeypatch.setattr("app.services.companies_house.verification._next_request", 0)
     with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(429))) as client:

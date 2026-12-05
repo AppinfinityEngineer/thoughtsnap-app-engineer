@@ -1,11 +1,13 @@
 import re
 import threading
 import time
+from datetime import timedelta
 
 import httpx
 from sqlalchemy.orm import Session
 
 from app.config import Settings
+from app.database import utcnow
 from app.models import Prospect
 
 _rate_lock = threading.Lock()
@@ -17,6 +19,17 @@ def verify(
 ) -> None:
     global _next_request
     from app.services.outreach.service import eligible
+
+    if (
+        prospect.verified_at
+        and prospect.verified_company_number == prospect.company_number
+        and prospect.verified_at
+        > utcnow() - timedelta(hours=settings.company_verification_cache_hours)
+        and prospect.verification_status == "VERIFIED"
+    ):
+        prospect.outreach_eligible = eligible(db, prospect, settings)[0]
+        db.commit()
+        return
 
     prospect.outreach_eligible = False
     prospect.manual_approved = False
@@ -71,6 +84,8 @@ def verify(
                 prospect.verification_status = "REJECTED"
             elif comparable(legal_name) == comparable(prospect.company_name):
                 prospect.verification_status = "VERIFIED"
+                prospect.verified_at = utcnow()
+                prospect.verified_company_number = number
             else:
                 prospect.verification_evidence += (
                     " Imported name differs; independent review required."

@@ -11,6 +11,7 @@ from app.models import Lead
 from app.schemas import LeadInput, normal_email
 from app.security import check_csrf, csrf_token, throttle
 from app.services.email.provider import Message, deliver
+from app.services.matching.preferences import CATEGORIES
 
 router = APIRouter()
 templates = Jinja2Templates(directory=ROOT / "app" / "templates")
@@ -18,7 +19,9 @@ templates = Jinja2Templates(directory=ROOT / "app" / "templates")
 
 @router.get("/", response_class=HTMLResponse)
 def home(request: Request) -> HTMLResponse:
-    return templates.TemplateResponse(request, "public/index.html", {"csrf": csrf_token(request)})
+    return templates.TemplateResponse(
+        request, "public/index.html", {"csrf": csrf_token(request), "categories": CATEGORIES}
+    )
 
 
 @router.get("/privacy", response_class=HTMLResponse)
@@ -35,6 +38,8 @@ def lead(
     website: str = Form(""),
     csrf: str = Form(""),
     contact_time: str = Form(""),
+    service_categories: list[str] = Form([]),
+    contract_size: str = Form("any"),
     db: Session = Depends(get_db),
 ) -> HTMLResponse:
     check_csrf(request, csrf)
@@ -43,7 +48,12 @@ def lead(
         return templates.TemplateResponse(request, "public/thanks.html", {})
     try:
         data = LeadInput(
-            company_name=company_name, email=email, areas_covered=areas_covered, website=website
+            company_name=company_name,
+            email=email,
+            areas_covered=areas_covered,
+            website=website,
+            service_categories=service_categories,
+            contract_size=contract_size,
         )
     except ValidationError:
         return templates.TemplateResponse(
@@ -52,11 +62,20 @@ def lead(
             {
                 "csrf": csrf_token(request),
                 "error": "Please enter a company name, valid email and areas covered.",
+                "categories": CATEGORIES,
             },
             status_code=422,
         )
     address = normal_email(data.email)
     existing = db.scalar(select(Lead).where(Lead.email == address))
+    if existing:
+        for key, value in data.model_dump().items():
+            setattr(existing, key, address if key == "email" else value)
+        if existing.free_status not in {"SENT", "SENDING", "UNKNOWN"}:
+            existing.free_status = "REQUESTED"
+            existing.approved_match_ids = []
+            existing.approval_fingerprint = None
+        db.commit()
     if not existing:
         db.add(Lead(**{**data.model_dump(), "email": address}))
         db.commit()

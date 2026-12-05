@@ -88,6 +88,31 @@ def test_public_lead_and_html_escaping(client, db):
     assert client.post("/leads", data={**data, "email": "bad"}).status_code == 422
 
 
+def test_landing_preferences_persist_and_changed_request_invalidates_approval(client, db):
+    csrf = token(client.get("/").text)
+    data = {
+        "csrf": csrf,
+        "company_name": "Preference fixture",
+        "email": "preferences@example.com",
+        "areas_covered": "Greater London",
+        "service_categories": ["education", "commercial"],
+        "contract_size": "500k_1m",
+    }
+    assert client.post("/leads", data=data).status_code == 200
+    lead = db.scalar(select(Lead))
+    assert (
+        lead.service_categories == ["education", "commercial"] and lead.contract_size == "500k_1m"
+    )
+    lead.free_status, lead.approval_fingerprint = "APPROVED", "old-preview"
+    db.commit()
+    assert client.post("/leads", data={**data, "contract_size": "1m_plus"}).status_code == 200
+    assert (
+        lead.contract_size == "1m_plus"
+        and lead.free_status == "REQUESTED"
+        and lead.approval_fingerprint is None
+    )
+
+
 def test_unsubscribe_immediate_and_idempotent(client, prospect, db):
     url = f"/unsubscribe/{prospect.unsubscribe_token}"
     for _ in range(2):
@@ -99,7 +124,7 @@ def test_unsubscribe_immediate_and_idempotent(client, prospect, db):
     assert client.get("/unsubscribe/not-a-real-token").status_code == 404
 
 
-def test_complete_admin_campaign_flow(client, db, settings):
+def test_complete_admin_campaign_flow(client, db, settings, tender):
     csrf = login(client, settings)
     csv = (Path(__file__).parent.parent / "data/sample_prospects.csv").read_text()
     result = client.post(
@@ -126,7 +151,7 @@ def test_complete_admin_campaign_flow(client, db, settings):
         "/admin/actions/create-campaign", data={"csrf": csrf, "name": "Acceptance campaign"}
     )
     assert (
-        response.status_code == 200 and "3 cleaning contracts you may want to see" in response.text
+        response.status_code == 200 and "A public cleaning contract that may fit" in response.text
     )
     row = db.scalar(select(OutreachMessage).where(OutreachMessage.prospect_id == prospect.id))
     client.post("/admin/actions/approve-message", data={"csrf": csrf, "id": row.id})

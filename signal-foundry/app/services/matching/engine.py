@@ -8,6 +8,8 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.database import utcnow
 from app.models import Customer, JobRun, Match, Tender, Vertical
+from app.services.matching.geography import geographic_fit
+from app.services.matching.preferences import CATEGORIES, CATEGORY_CPVS, CATEGORY_TERMS
 
 
 @dataclass
@@ -39,7 +41,15 @@ def score_tender(
 ) -> Score:
     weights, reasons, score = settings.score_weights, [], 0
     cpvs = set(customer.cpv_codes or vertical.cpv_codes)
-    common = cpvs.intersection(tender.cpv_codes)
+    common = {
+        code
+        for code in tender.cpv_codes
+        if any(
+            code.startswith(preferred.rstrip("0"))
+            for preferred in cpvs
+            if len(preferred.rstrip("0")) >= 2
+        )
+    }
     phrases = list(dict.fromkeys(vertical.positive_phrases + customer.include_keywords))
     title_hits = [p for p in phrases if contains(tender.title, p)]
     description_hits = [p for p in phrases if contains(tender.description, p)]
@@ -54,18 +64,30 @@ def score_tender(
         reasons.append(f"Description includes {description_hits[0]}")
     evidence = bool(common or title_hits or description_hits)
     score = min(score, weights["evidence_cap"])
-    all_uk = any(
-        r.lower() in {"uk", "uk-wide", "united kingdom", "nationwide"} for r in customer.regions
-    )
-    region_hit = any(contains(tender.location_text, r) for r in customer.regions)
-    nuts_hit = any(n.startswith(p) for n in tender.nuts_codes for p in customer.nuts_codes)
-    # NUTS/ITL geographical hierarchy; keep preferences explicit, not inferred from buyer address.
-    if evidence and (all_uk or region_hit or nuts_hit):
+    geo_hit, geo_miss, geo_reason = geographic_fit(tender, customer)
+    if evidence and geo_hit:
         score += weights["geography"]
-        reasons.append("UK-wide coverage" if all_uk else "Delivery location matches your coverage")
-    elif evidence and (customer.regions or customer.nuts_codes):
+    elif evidence and (
+        customer.regions or customer.nuts_codes or getattr(customer, "coverage_postcode_areas", [])
+    ):
         score += weights["geography_miss"]
-        reasons.append("Delivery location does not confirm your coverage; review required")
+    reasons.append(geo_reason)
+    preferences = getattr(customer, "service_categories", None) or []
+    service_fit = not preferences or "all" in preferences
+    if not service_fit:
+        text = tender.title + " " + tender.description
+        matched = [
+            c
+            for c in preferences
+            if any(contains(text, term) for term in CATEGORY_TERMS.get(c, []))
+            or set(tender.cpv_codes).intersection(CATEGORY_CPVS.get(c, set()))
+        ]
+        service_fit = bool(matched)
+        if matched and evidence:
+            score += 10
+            reasons.append("Service preference: " + ", ".join(CATEGORIES[c] for c in matched))
+        elif not service_fit:
+            reasons.append("No evidence of your selected cleaning services")
     if evidence and tender.sme_suitable:
         score += weights["sme"]
         reasons.append("Marked suitable for SMEs")
@@ -99,21 +121,30 @@ def score_tender(
         reasons.append(f"Deadline is {(tender.deadline_at - utcnow()).days} days away")
     if tender.status == "FUTURE":
         reasons.append("Future opportunity / engagement: verify response requirements")
+    if geo_miss or not service_fit:
+        score = min(score, 49)
+    coverage_set = bool(
+        customer.regions or customer.nuts_codes or getattr(customer, "coverage_postcode_areas", [])
+    )
+    if coverage_set and not geo_hit:
+        score = min(score, 59)
     return Score(
         max(0, min(100, score)) if evidence else 0,
         reasons,
-        evidence and live and fits_value and not exclusions,
+        evidence
+        and live
+        and fits_value
+        and not exclusions
+        and service_fit
+        and not geo_miss
+        and (geo_hit or not coverage_set),
     )
 
 
 def latest_tenders(db: Session) -> list[Tender]:
-    rows = db.scalars(
-        select(Tender).order_by(Tender.published_at.desc().nullslast(), Tender.id.desc())
-    )
-    latest: dict[str, Tender] = {}
-    for row in rows:
-        latest.setdefault(row.opportunity_key, row)
-    return list(latest.values())
+    from app.services.procurement.canonical import sync_opportunities
+
+    return sync_opportunities(db)
 
 
 def run_matching(db: Session, settings: Settings) -> JobRun:
@@ -123,7 +154,8 @@ def run_matching(db: Session, settings: Settings) -> JobRun:
     try:
         tenders = latest_tenders(db)
         # All older release matches become non-actionable, including a later award/cancellation.
-        for match in db.scalars(select(Match)):
+        existing = {(m.customer_id, m.opportunity_id): m for m in db.scalars(select(Match))}
+        for match in existing.values():
             match.actionable = False
         for customer in db.scalars(select(Customer).where(Customer.active.is_(True))):
             vertical = db.get(Vertical, customer.vertical)
@@ -132,17 +164,18 @@ def run_matching(db: Session, settings: Settings) -> JobRun:
             for tender in tenders:
                 run.records_seen += 1
                 result = score_tender(tender, customer, vertical, settings)
-                match = db.scalar(
-                    select(Match).where(
-                        Match.customer_id == customer.id, Match.tender_id == tender.id
-                    )
-                )
+                match = existing.get((customer.id, tender.id))
                 if not match and result.score == 0:
                     continue
                 if not match:
-                    match = Match(customer_id=customer.id, tender_id=tender.id)
+                    match = Match(
+                        customer_id=customer.id,
+                        opportunity=tender,
+                        tender_id=tender.current_tender_id,
+                    )
                     db.add(match)
                     run.matches_created += 1
+                match.tender_id = tender.current_tender_id
                 match.score, match.match_reasons, match.actionable = (
                     result.score,
                     result.reasons,

@@ -68,7 +68,10 @@ def customer(db):
 
 
 @pytest.fixture
-def prospect(db):
+def prospect(db, tender, settings):
+    from app.services.procurement.canonical import sync_opportunities
+
+    opportunities = sync_opportunities(db)
     row = Prospect(
         company_name="Example Office Cleaning Ltd",
         email="info@example.com",
@@ -79,6 +82,12 @@ def prospect(db):
         email_type="GENERIC",
         source_url="https://example.com/about",
         verification_evidence="Independent fictional test evidence of active corporate status",
+        manual_approved=True,
+        coverage_regions=["Wales"],
+        service_categories=["all"],
+        matched_opportunity=opportunities[0],
+        verified_at=utcnow(),
+        verified_company_number="12345678",
     )
     db.add(row)
     db.commit()

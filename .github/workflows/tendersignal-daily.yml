@@ -27,6 +27,9 @@ jobs:
       SMTP_PORT: ${{ vars.TENDERSIGNAL_SMTP_PORT || '587' }}
       SMTP_USERNAME: ${{ secrets.TENDERSIGNAL_SMTP_USERNAME }}
       SMTP_PASSWORD: ${{ secrets.TENDERSIGNAL_SMTP_PASSWORD }}
+      GRAPH_TENANT_ID: ${{ secrets.TENDERSIGNAL_GRAPH_TENANT_ID }}
+      GRAPH_CLIENT_ID: ${{ secrets.TENDERSIGNAL_GRAPH_CLIENT_ID }}
+      GRAPH_CLIENT_SECRET: ${{ secrets.TENDERSIGNAL_GRAPH_CLIENT_SECRET }}
       SMTP_FROM_EMAIL: hello@thoughtsnaplabs.com
       SMTP_FROM_NAME: Thought Snap Labs | TenderSignal
     steps:

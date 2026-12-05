@@ -1,0 +1,10 @@
+<details><summary>Coverage and trial matching profile</summary><form method="post" action="/admin/actions/save-prospect-profile">
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ row.id }}">
+<label>Coverage regions (comma separated)<input name="coverage_regions" value="{{ row.coverage_regions|join(', ') or row.region }}"></label>
+<label>Postcode areas (comma separated)<input name="coverage_postcode_areas" value="{{ row.coverage_postcode_areas|join(', ') }}"></label>
+<label>Evidence of service area<textarea name="coverage_notes">{{ row.coverage_notes }}</textarea></label>
+<label>Service category codes (comma separated)<input name="service_categories" value="{{ row.service_categories|join(', ') }}"></label>
+<p class="small">{% for key,label in categories.items() %}{{ key }} = {{ label }}{% if not loop.last %}; {% endif %}{% endfor %}</p>
+<button>Save profile and run matching</button></form></details>
+{{ action('match-prospect','Run prospect matching',csrf,{'id':row.id},'secondary') }}
+<p>{{ row.match_score }}% · {{ row.matched_opportunity.title if row.matched_opportunity else 'No qualifying current match' }}</p>
