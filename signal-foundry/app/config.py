@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     smtp_username: str = ""
     smtp_password: str = ""
     smtp_from_email: str = ""
-    smtp_from_name: str = "SignalFoundry"
+    smtp_from_name: str = "Thought Snap Labs | TenderSignal"
     smtp_security: Literal["starttls", "ssl"] = "starttls"
     outreach_max_per_run: int = Field(25, ge=1, le=100)
     outreach_delay_seconds: float = Field(15, ge=0)

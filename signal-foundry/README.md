@@ -97,7 +97,7 @@ Use `.env` locally; use environment variables or a secret manager when deploying
 | `CUSTOMER_DIGEST_SEND_ENABLED` | `false`; additional switch for customer digests |
 | `SMTP_HOST`, `SMTP_PORT` | Server and port, default port `587` |
 | `SMTP_USERNAME`, `SMTP_PASSWORD` | SMTP credentials |
-| `SMTP_FROM_EMAIL`, `SMTP_FROM_NAME` | Verified sending address; name defaults to `SignalFoundry` |
+| `SMTP_FROM_EMAIL`, `SMTP_FROM_NAME` | Verified sending address; name defaults to `Thought Snap Labs \| TenderSignal` |
 | `SMTP_SECURITY` | `starttls` or `ssl`; encrypted transport required |
 | `OUTREACH_MAX_PER_RUN` | `25`, hard bound per manual campaign run |
 | `OUTREACH_DELAY_SECONDS` | `15`, between live outreach attempts |
@@ -213,7 +213,7 @@ SMTP_SECURITY=starttls
 SMTP_USERNAME=your-smtp-username
 SMTP_PASSWORD=your-smtp-password
 SMTP_FROM_EMAIL=your-verified-address
-SMTP_FROM_NAME=SignalFoundry
+SMTP_FROM_NAME=Thought Snap Labs | TenderSignal
 PUBLIC_BASE_URL=https://your-real-domain
 SEND_ENABLED=true
 CUSTOMER_DIGEST_SEND_ENABLED=true
@@ -250,7 +250,15 @@ In a restricted Windows agent sandbox, Python's asyncio loopback socket may be b
 
 ## DEPLOYMENT NOTES
 
-This directory is the standalone application root. If creating a dedicated repository, put **its contents** at the repository root so `.github/workflows` is active. Nested workflows are not executed from the parent Engineering OS repository. No GitHub repository, remote deployment, production migration, or live email was created by the local build.
+The application lives in `signal-foundry/` inside the Engineering OS repository. The repository-root `render.yaml` targets that directory, and GitHub workflows live at the repository root in `.github/workflows/`. If extracting a standalone repository, also copy the workflows and adjust their working directories and the Blueprint `rootDir`.
+
+The free pilot uses one Render Free web service in Frankfurt and one Neon Free PostgreSQL project in Frankfurt. Render provides HTTPS and sleeps after inactivity; a first visit can take about a minute. Its local filesystem is disposable. Neon holds all customer records, matches, delivery history and suppressions. Free plans have usage limits; this is a pilot setup. See [Render Free](https://render.com/docs/free) and [Neon pricing](https://neon.com/pricing).
+
+Create the Blueprint from the pushed root `render.yaml`, supply the Neon connection string as the secret `DATABASE_URL`, review the plan, and approve it. The Blueprint generates a stable session secret and admin password, sets the HTTPS origin from Render, and disables automatic deploys and email transmission. `scripts/start_hosted.py` refuses SQLite, applies migrations, idempotently seeds the cleaning vertical and reserved demo customer, then starts one Uvicorn process on Render's `PORT`. It does not import example prospects or fetch tenders during startup. Use only one web instance; larger deployments need coordinated migrations and shared throttling.
+
+After deployment, open `/admin` with username `admin`. Read the generated `ADMIN_PASSWORD` privately on the service's Environment page. The hosted password differs from the local `.env` password. Verify `/health`, login, a fresh tender ingestion, matching and persistence after a restart before inviting pilot users.
+
+`hello@thoughtsnaplabs.com` remains the Thought Snap Labs sender. Render Free blocks SMTP ports, so the existing SMTP provider cannot send from that web service. The mailbox uses Microsoft 365; a Microsoft Graph provider and mailbox authorization still need implementing before enabling email on Render Free. Sending remains disabled. No mailbox password or application credential is included in this repository.
 
 Docker:
 
@@ -264,6 +272,8 @@ docker run --rm -p 127.0.0.1:8000:8000 --env-file .env -e DATABASE_URL=sqlite://
 
 For a web host plus GitHub scheduled jobs, use **one durable shared PostgreSQL database**, not local SQLite files on ephemeral runners. Apply migrations once as a deployment/release step and seed intentionally. Set `APP_ENV=production`, a stable strong `SECRET_KEY`, strong `ADMIN_PASSWORD`, and the actual HTTPS origin. Put a TLS reverse proxy in front of Uvicorn. Keep the first deployment to one web worker and one scheduled job; login throttles and Companies House cooldown are process-local. Back up the full database, including permanent suppressions and delivery history, and restrict who can access it. Docker/PostgreSQL hosting must be smoke-tested in its actual deployment environment; the supplied local acceptance is SQLite/Windows.
 
-`tests.yml` runs pytest, Ruff and migration checks on push/PR. `daily.yml` runs 06:30 UTC Monday–Friday and supports manual dispatch, with concurrency protection. Configure repository **secrets** `DATABASE_URL`, `SECRET_KEY`, `ADMIN_PASSWORD`, `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD`; configure **variables** `PUBLIC_BASE_URL`, `EMAIL_PROVIDER`, `SMTP_PORT`, `SMTP_FROM_EMAIL`, `SEND_ENABLED`, `CUSTOMER_DIGEST_SEND_ENABLED`. Sending switches default false. No database backup is placed in Actions artifacts or caches. The daily workflow refuses ephemeral SQLite. GitHub schedules can be delayed and use UTC; choose customer digest hours no later than the job time, or run the same command hourly on your host when customers need different delivery hours.
+`tendersignal-tests.yml` runs pytest, Ruff and migration checks on push/PR. `tendersignal-daily.yml` runs at 06:30 UTC Monday–Friday and supports manual dispatch, with concurrency protection. Configure repository **secrets** `TENDERSIGNAL_DATABASE_URL`, `TENDERSIGNAL_SECRET_KEY`, `TENDERSIGNAL_ADMIN_PASSWORD`; configure **variable** `TENDERSIGNAL_PUBLIC_BASE_URL` to the hosted HTTPS origin. Use the same database and session secret as Render. Run the workflow manually once and verify new tenders/matches in the hosted admin, then set **variable** `TENDERSIGNAL_DAILY_ENABLED=true` to enable scheduled refreshes. Schedules run only from the default branch. No database backup is placed in Actions artifacts or caches. The workflow refuses ephemeral SQLite.
 
-Before public release, set a monitored privacy contact and confirm processor locations/retention; the local privacy page explicitly identifies the missing operator information rather than inventing an address. Leads/prospects older than 90 days need the documented manual retention review; suppression must be retained. Email authentication (SPF/DKIM/DMARC) belongs in your provider/domain setup.
+Optional SMTP settings for a runner that permits SMTP use the same `TENDERSIGNAL_` prefix: secrets `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD`, and variables `EMAIL_PROVIDER`, `SMTP_PORT`, `SEND_ENABLED`, `CUSTOMER_DIGEST_SEND_ENABLED`. Sender defaults to `hello@thoughtsnaplabs.com`. Sending switches default false and remain independent of the daily refresh switch. GitHub schedules can be delayed and use UTC; choose customer digest hours no later than the job time, or run the same command hourly on your host when customers need different delivery hours. Check the repository's Actions allowance before enabling the schedule.
+
+Before public release, add a monitored privacy contact and confirm processor locations/retention in the privacy page. No registered address has been invented. Leads/prospects older than 90 days need the documented manual retention review; suppression must be retained. Email authentication (SPF/DKIM/DMARC) belongs in your provider/domain setup.

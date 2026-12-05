@@ -1,0 +1,32 @@
+name: TenderSignal tests and lint
+on:
+  push:
+    paths:
+      - 'signal-foundry/**'
+      - '.github/workflows/tendersignal-tests.yml'
+      - 'render.yaml'
+  pull_request:
+    paths:
+      - 'signal-foundry/**'
+      - '.github/workflows/tendersignal-tests.yml'
+      - 'render.yaml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: signal-foundry
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: signal-foundry/requirements*.txt
+      - run: pip install -r requirements.txt
+      - run: ruff check .
+      - run: pytest -q
+      - run: alembic upgrade head
+      - run: alembic check

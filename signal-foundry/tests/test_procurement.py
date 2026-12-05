@@ -1,4 +1,5 @@
 import copy
+import json
 from datetime import timedelta
 from decimal import Decimal
 
@@ -131,13 +132,29 @@ def test_record_package_and_defensive_optional_fields(fts_package):
     assert normalise({"id": "x", "ocid": "x", "tender": None}, "fts")["status"] == "UNKNOWN"
 
 
-def test_nonfinite_official_json_is_postgres_safe(settings):
-    content = '{"releases":[{"id":"x","ocid":"y","tender":{"lotDetails":{"maximumLotsBidPerSupplier":Infinity}}}]}'
+@pytest.mark.parametrize("source_number", ["Infinity", "-Infinity", "NaN", "1e9999", "-1e9999"])
+def test_nonfinite_official_json_is_postgres_safe(settings, source_number):
+    content = '{"releases":[{"id":"x","ocid":"y","tender":{"lotDetails":{"maximumLotsBidPerSupplier":NUMBER}}}]}'.replace(
+        "NUMBER", source_number
+    )
     with httpx.Client(
         transport=httpx.MockTransport(lambda _: httpx.Response(200, text=content))
     ) as client:
         row = list(FindATenderAdapter(settings, client).releases())[0]
-    assert row["tender"]["lotDetails"]["maximumLotsBidPerSupplier"] == "Infinity"
+    assert row["tender"]["lotDetails"]["maximumLotsBidPerSupplier"] == source_number
+    json.dumps(row, allow_nan=False)
+
+
+def test_finite_json_numbers_keep_numeric_values(settings):
+    content = (
+        '{"releases":[{"id":"x","ocid":"y","tender":{"value":{"amount":1.25e6,"currency":"GBP"}}}]}'
+    )
+    with httpx.Client(
+        transport=httpx.MockTransport(lambda _: httpx.Response(200, text=content))
+    ) as client:
+        row = list(FindATenderAdapter(settings, client).releases())[0]
+    assert row["tender"]["value"]["amount"] == 1250000.0
+    assert normalise(row, "fts")["value_amount"] == Decimal("1250000")
 
 
 def test_official_notice_link_never_prefers_attachment(fts_package):
