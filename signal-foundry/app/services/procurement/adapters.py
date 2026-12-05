@@ -1,6 +1,7 @@
 """Official OCDS 1.1 release/record packages, retaining original releases unchanged."""
 
 import json
+import math
 import re
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
@@ -41,6 +42,12 @@ def objects(value: Any) -> list[dict]:
 
 def mapping(value: Any) -> dict:
     return value if isinstance(value, dict) else {}
+
+
+def json_number(value: str) -> float | str:
+    """Preserve overflowing source tokens instead of writing invalid JSON Infinity."""
+    number = float(value)
+    return number if math.isfinite(number) else value
 
 
 def release_status(release: dict, deadline: datetime | None) -> str:
@@ -217,9 +224,9 @@ class OCDSAdapter:
                 response = client.get(url, params=params)
                 # Do not retry rate limits early. A subsequent scheduled run retries the overlap window.
                 response.raise_for_status()
-                # FTS occasionally emits non-standard Infinity (unlimited lots). Strings keep
-                # that evidence representable in PostgreSQL JSON without using it as a number.
-                payload = json.loads(response.text, parse_constant=str)
+                # FTS uses both Infinity and overflowing exponents for unlimited lots.
+                # Retain those source tokens as strings so PostgreSQL accepts the JSON.
+                payload = json.loads(response.text, parse_constant=str, parse_float=json_number)
                 yield from unpack(payload)
                 next_url = mapping(payload.get("links")).get("next")
                 if not next_url:
