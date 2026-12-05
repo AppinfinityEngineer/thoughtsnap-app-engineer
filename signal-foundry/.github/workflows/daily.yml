@@ -1,0 +1,39 @@
+name: Daily customer tender digests
+on:
+  schedule:
+    - cron: '30 6 * * 1-5'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tendersignal-daily
+  cancel-in-progress: false
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      APP_ENV: production
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      SECRET_KEY: ${{ secrets.SECRET_KEY }}
+      ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+      PUBLIC_BASE_URL: ${{ vars.PUBLIC_BASE_URL }}
+      EMAIL_PROVIDER: ${{ vars.EMAIL_PROVIDER || 'console' }}
+      SEND_ENABLED: ${{ vars.SEND_ENABLED || 'false' }}
+      CUSTOMER_DIGEST_SEND_ENABLED: ${{ vars.CUSTOMER_DIGEST_SEND_ENABLED || 'false' }}
+      SMTP_HOST: ${{ secrets.SMTP_HOST }}
+      SMTP_PORT: ${{ vars.SMTP_PORT || '587' }}
+      SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      SMTP_FROM_EMAIL: ${{ vars.SMTP_FROM_EMAIL }}
+      SMTP_FROM_NAME: SignalFoundry
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Require durable shared PostgreSQL (never ephemeral SQLite)
+        run: python -c "import os; assert os.environ.get('DATABASE_URL', '').startswith(('postgresql://', 'postgresql+psycopg://', 'postgres://')), 'Set shared PostgreSQL DATABASE_URL secret before scheduling'"
+      - run: pip install -r requirements.txt
+      - run: python scripts/run_daily.py

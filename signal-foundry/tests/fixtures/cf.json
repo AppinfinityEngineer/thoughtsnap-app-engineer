@@ -1,0 +1,28 @@
+{
+  "uri": "https://www.contractsfinder.service.gov.uk/Published/Notices/OCDS/Search",
+  "version": "1.1",
+  "releases": [{
+    "ocid": "ocds-b5fd17-example-cleaning",
+    "id": "example-cf-release-1",
+    "date": "2026-12-04T13:00:00Z",
+    "tag": ["tender"],
+    "tender": {
+      "id": "EXAMPLE-002",
+      "title": "Office cleaning services",
+      "description": "Commercial cleaning at an example office.",
+      "datePublished": "2026-12-04T13:00:00Z",
+      "status": "active",
+      "classification": {"scheme": "CPV", "id": "90910000", "description": "Cleaning services"},
+      "items": [{"id": "1", "deliveryAddresses": [{"region": "South West", "countryName": "United Kingdom"}]}],
+      "minValue": {"amount": 100000, "currency": "GBP"},
+      "value": {"amount": 300000, "currency": "GBP"},
+      "procurementMethod": "open",
+      "mainProcurementCategory": "services",
+      "tenderPeriod": {"endDate": "2027-02-01T17:00:00Z"},
+      "suitability": {"sme": true, "vcse": true},
+      "documents": [{"id": "1", "documentType": "tenderNotice", "url": "https://www.contractsfinder.service.gov.uk/Notice/example-fixture"}]
+    },
+    "parties": [{"id": "example-buyer", "name": "Example District Council", "roles": ["buyer"]}]
+  }],
+  "links": {}
+}

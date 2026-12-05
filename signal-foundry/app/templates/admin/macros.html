@@ -1,0 +1,1 @@
+{% macro action(path, label, csrf, fields={}, class_name='') %}<form class="inline" action="/admin/actions/{{ path }}" method="post"><input name="csrf" type="hidden" value="{{ csrf }}">{% for key,value in fields.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}<button class="{{ class_name }}">{{ label }}</button></form>{% endmacro %}

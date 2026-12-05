@@ -1,0 +1,26 @@
+{
+  "uri": "https://www.find-tender.service.gov.uk/api/1.0/ocdsReleasePackages",
+  "version": "1.1",
+  "releases": [{
+    "ocid": "ocds-h6vhtk-example-cleaning",
+    "id": "example-fts-release-1",
+    "date": "2026-12-04T12:00:00Z",
+    "tag": ["tender"],
+    "buyer": {"id": "example-buyer", "name": "Example Academy Trust"},
+    "tender": {
+      "id": "EXAMPLE-001",
+      "title": "Commercial cleaning services for example schools",
+      "description": "Building cleaning and periodic cleaning services at example school buildings.",
+      "status": "active",
+      "classification": {"scheme": "CPV", "id": "90910000", "description": "Cleaning services"},
+      "mainProcurementCategory": "services",
+      "procurementMethod": "open",
+      "value": {"amount": 240000, "currency": "GBP"},
+      "tenderPeriod": {"endDate": "2027-01-22T12:00:00Z"},
+      "suitability": {"sme": true},
+      "items": [{"id": "1", "additionalClassifications": [{"scheme": "CPV", "id": "90911200"}], "deliveryAddresses": [{"region": "UKL22"}], "deliveryLocation": {"description": "Cardiff, South Wales"}}],
+      "documents": [{"id": "example-notice", "documentType": "tenderNotice", "url": "https://www.find-tender.service.gov.uk/Notice/example-fixture"}]
+    }
+  }],
+  "links": {}
+}

@@ -1,0 +1,30 @@
+{{ subject }}
+
+Hello {{ customer.contact_name or customer.company_name }},
+
+Here are the opportunities that match your preferences. Check the official documents before deciding to bid.
+{% for match in matches %}
+━━━━━━━━━━━━━━━━━━
+{{ match.score }}% MATCH · {{ match.score_band }}
+{{ match.tender.title }}
+
+Buyer: {{ match.tender.buyer_name or 'Not specified' }}
+Location: {{ match.tender.location_text or (match.tender.nuts_codes | join(', ')) or 'Check official notice' }}
+Estimated value: {% if match.tender.value_amount is not none %}{{ '£' if match.tender.value_currency == 'GBP' else (match.tender.value_currency or '') }}{{ '{:,.0f}'.format(match.tender.value_amount) }}{% else %}Not published{% endif %}
+
+Deadline: {{ match.tender.deadline_at.strftime('%d %B %Y, %H:%M UTC') if match.tender.deadline_at else 'Not published' }}
+Status: {{ match.tender.status }}
+
+Why TenderSignal matched it:
+{% for reason in match.match_reasons %}✓ {{ reason }}
+{% endfor %}
+Recommendation: {{ 'MONITOR / REVIEW ENGAGEMENT' if match.tender.status == 'FUTURE' else 'REVIEW' }}
+View official tender: {{ match.tender.source_url }}
+{% endfor %}
+━━━━━━━━━━━━━━━━━━
+TenderSignal
+by SignalFoundry
+Operated by Thought Snap Labs Ltd
+Reply to update your preferences or stop your customer digest.
+Contains public sector information licensed under the Open Government Licence v3.0.
+https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/

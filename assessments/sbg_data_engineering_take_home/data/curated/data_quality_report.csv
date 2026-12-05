@@ -1,0 +1,11 @@
+dataset,rule,severity,affected_record_count,example_ids
+quotes,Missing customer_id,error,1,[{'quote_id': 'Q00122'}]
+quotes,Duplicate business key,error,2,[{'quote_id': 'Q00011'}]
+sales,Duplicate business key,error,2,[{'sale_id': 'S00006'}]
+policies,Missing sale_id,error,1,[{'policy_id': 'P00077'}]
+sales,Unknown quote_id,error,1,[{'sale_id': 'S00080'}]
+quotes,Invalid channel,error,1,[{'quote_id': 'Q00124'}]
+quotes,Invalid quoted_premium,error,1,[{'quote_id': 'Q00123'}]
+policies,Policy ends before it starts,error,1,[{'policy_id': 'P00076'}]
+customer_history,Multiple current records,error,2,"[{'customer_id': 'C0012', 'record_start_date': '2025-07-03'}, {'customer_id': 'C0012', 'record_start_date': '2025-09-01'}]"
+customer_history,Overlapping customer windows,error,5,"[{'customer_id': 'C0007', 'record_start_date': '2025-01-01'}, {'customer_id': 'C0007', 'record_start_date': '2025-05-05'}, {'customer_id': 'C0012', 'record_start_date': '2025-07-03'}, {'customer_id': 'C0007', 'record_start_date': '2025-05-01'}, {'customer_id': 'C0012', 'record_start_date': '2025-09-01'}]"
